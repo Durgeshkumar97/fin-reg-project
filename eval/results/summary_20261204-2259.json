@@ -1,0 +1,67 @@
+{
+  "timestamp": "20261204-2259",
+  "llm": "gemini/gemini-3.5-flash-lite",
+  "embed": "BAAI/bge-small-en-v1.5",
+  "chunk_size": 1000,
+  "overlap": 150,
+  "top_k": 5,
+  "n_cases": 61,
+  "summary": {
+    "fact": {
+      "n": 22,
+      "retrieval_hit_rate": 0.955,
+      "correct": 18,
+      "partial": 2,
+      "wrong": 2,
+      "other": 0
+    },
+    "ALL": {
+      "n": 61,
+      "retrieval_hit_rate": 0.911,
+      "correct": 49,
+      "partial": 4,
+      "wrong": 8,
+      "other": 0
+    },
+    "table": {
+      "n": 22,
+      "retrieval_hit_rate": 0.864,
+      "correct": 16,
+      "partial": 1,
+      "wrong": 5,
+      "other": 0
+    },
+    "supersession": {
+      "n": 3,
+      "retrieval_hit_rate": 1.0,
+      "correct": 3,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "multi_doc": {
+      "n": 3,
+      "retrieval_hit_rate": 0.667,
+      "correct": 2,
+      "partial": 0,
+      "wrong": 1,
+      "other": 0
+    },
+    "distributor": {
+      "n": 6,
+      "retrieval_hit_rate": 1.0,
+      "correct": 5,
+      "partial": 1,
+      "wrong": 0,
+      "other": 0
+    },
+    "negative": {
+      "n": 5,
+      "retrieval_hit_rate": null,
+      "correct": 5,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    }
+  }
+}
