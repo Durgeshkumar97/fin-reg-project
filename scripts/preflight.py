@@ -9,8 +9,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fin_reg_copilot import config
+from fin_reg_copilot.ingest import build_records, load_pages
+from fin_reg_copilot.metrics import evidence_hit, normalize, retrieval_hit
+from fin_reg_copilot.rag import page_label, retrieve
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 results = []
 
 
@@ -22,22 +26,21 @@ def check(name, ok, detail=""):
 
 def main():
     """Run all checks and exit with code 1 if any fail."""
-    status = subprocess.run(["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT).stdout
+    status = subprocess.run(
+        ["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT, check=True
+    ).stdout
     bad = [line for line in status.splitlines() if any(x in line for x in (".env", "data/", ".claude"))]
     check("no secrets/data in git status", not bad, str(bad) if bad else "")
 
     try:
-        for f in ["src/fin_reg_copilot/ingest.py", "src/fin_reg_copilot/rag.py", "scripts/run_eval.py"]:
+        for f in ["src/fin_reg_copilot/ingest.py", "src/fin_reg_copilot/rag.py",
+                  "src/fin_reg_copilot/metrics.py", "scripts/run_eval.py"]:
             py_compile.compile(str(ROOT / f), doraise=True)
         check("compile", True)
     except py_compile.PyCompileError as e:
         check("compile", False, str(e))
 
-    print("Loading libraries and the vector index (can take ~30 s)...")
-    from fin_reg_copilot.ingest import build_records
-    from fin_reg_copilot.rag import page_label, retrieve
-    from run_eval import retrieval_hit
-
+    print("Checking chunks and retrieval (can take ~30 s)...")
     recs = build_records()
     cross = sum(r["page_end"] != r["page"] for r in recs)
     bad_ranges = sum(r["page_end"] < r["page"] for r in recs)
@@ -51,9 +54,32 @@ def main():
     cases = [json.loads(line) for line in (ROOT / "tests" / "eval_cases.jsonl").read_text().splitlines()
              if line.strip()]
     scored = [c for c in cases if c["sources"]]
-    misses = [c["id"] for c in scored if not retrieval_hit(c, retrieve(c["question"]))]
-    n_hit = len(scored) - len(misses)
-    check("retrieval hit@5 >= 90%", n_hit / len(scored) >= 0.9, f"{n_hit}/{len(scored)} misses={misses}")
+
+    # Every evidence quote must exist, word for word, on the case's source pages.
+    page_text = {}
+    for pdf in sorted(config.RAW_DIR.glob("*.pdf")):
+        for page_no, text in load_pages(pdf):
+            page_text[(pdf.name, page_no)] = normalize(text)
+    not_found = [
+        c["id"] for c in scored
+        for e in c.get("evidence", [])
+        if normalize(e) not in " ".join(page_text.get((s["file"], s["page"]), "") for s in c["sources"])
+    ]
+    no_evidence = [c["id"] for c in scored if not c.get("evidence")]
+    check("evidence quotes exist in source PDFs", not not_found and not no_evidence,
+          f"not_found={not_found} no_evidence={no_evidence}")
+
+    page_misses, evid_misses = [], []
+    for c in scored:
+        chunks = retrieve(c["question"])
+        if not retrieval_hit(c, chunks):
+            page_misses.append(c["id"])
+        if not evidence_hit(c, chunks):
+            evid_misses.append(c["id"])
+    n = len(scored)
+    check("retrieval hit@5 >= 90%", (n - len(page_misses)) / n >= 0.9,
+          f"{n - len(page_misses)}/{n} misses={page_misses}")
+    print(f"INFO - evidence hit@5: {n - len(evid_misses)}/{n} misses={evid_misses}")
 
     print(f"\n{sum(results)}/{len(results)} checks passed")
     sys.exit(0 if all(results) else 1)

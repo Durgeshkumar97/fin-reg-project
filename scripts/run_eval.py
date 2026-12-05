@@ -4,7 +4,8 @@ Run: uv run python scripts/run_eval.py            (all cases)
      uv run python scripts/run_eval.py --limit 3  (quick smoke test)
 
 Metrics per case:
-- retrieval_hit: did any expected (file, page) appear in the retrieved chunks?
+- retrieval_hit: does an expected page lie in a retrieved chunk's page range?
+- evidence_hit: do all evidence quotes appear in the retrieved chunk text? (stricter)
 - verdict: CORRECT / PARTIAL / WRONG, from an LLM judge (negative cases: rule-based).
 """
 import argparse
@@ -17,6 +18,7 @@ import litellm
 from litellm import ModelResponse
 
 from fin_reg_copilot import config, rag
+from fin_reg_copilot.metrics import evidence_hit, retrieval_hit
 
 CASES = config.ROOT / "tests" / "eval_cases.jsonl"
 OUT_DIR = config.ROOT / "eval" / "results"
@@ -66,16 +68,10 @@ def judge(case, answer):
     return first if first in VERDICTS else "UNPARSED"
 
 
-def retrieval_hit(case, sources):
-    """Return True if an expected (file, page) falls in a retrieved chunk's page range, or None for negative cases."""
-    if not case["sources"]:
-        return None  # Negative cases have no expected source, so retrieval is not scored.
-    got = [(s["source"], s["page"], s.get("page_end", s["page"])) for s in sources]
-    return any(
-        f == e["file"] and p0 <= e["page"] <= p1
-        for e in case["sources"]
-        for f, p0, p1 in got
-    )
+def rate(values):
+    """Share of True among non-None values, rounded; None if there are no values."""
+    scored = [v for v in values if v is not None]
+    return round(sum(scored) / len(scored), 3) if scored else None
 
 
 def summarize(rows):
@@ -86,10 +82,10 @@ def summarize(rows):
         groups["ALL"].append(r)
     summary = {}
     for name, rs in groups.items():
-        hits = [r["retrieval_hit"] for r in rs if r["retrieval_hit"] is not None]
         summary[name] = {
             "n": len(rs),
-            "retrieval_hit_rate": round(sum(hits) / len(hits), 3) if hits else None,
+            "retrieval_hit_rate": rate(r["retrieval_hit"] for r in rs),
+            "evidence_hit_rate": rate(r["evidence_hit"] for r in rs),
             "correct": sum(r["verdict"] == "CORRECT" for r in rs),
             "partial": sum(r["verdict"] == "PARTIAL" for r in rs),
             "wrong": sum(r["verdict"] == "WRONG" for r in rs),
@@ -100,13 +96,15 @@ def summarize(rows):
 
 def print_table(summary):
     """Print the summary as a fixed-width table, with ALL as the last row."""
-    print(f"\n{'type':<14}{'n':>4}{'hit@k':>8}{'correct':>9}{'partial':>9}{'wrong':>7}{'other':>7}")
+    header = ("type", "n", "hit@k", "evid@k", "correct", "partial", "wrong", "other")
+    widths = (14, 4, 8, 8, 9, 9, 7, 7)
+    print("\n" + f"{header[0]:<{widths[0]}}" + "".join(f"{h:>{w}}" for h, w in zip(header[1:], widths[1:])))
     for name in sorted(summary, key=lambda k: (k == "ALL", k)):
         s = summary[name]
-        rate = s["retrieval_hit_rate"]
-        hit = f"{rate:.0%}" if rate is not None else "-"
+        rates = (s["retrieval_hit_rate"], s["evidence_hit_rate"])
+        hit, evid = (f"{v:.0%}" if v is not None else "-" for v in rates)
         print(
-            f"{name:<14}{s['n']:>4}{hit:>8}{s['correct']:>9}"
+            f"{name:<14}{s['n']:>4}{hit:>8}{evid:>8}{s['correct']:>9}"
             f"{s['partial']:>9}{s['wrong']:>7}{s['other']:>7}"
         )
 
@@ -127,9 +125,10 @@ def main():
             res = rag.answer(case["question"])
             verdict = judge(case, res["answer"])
             hit = retrieval_hit(case, res["sources"])
+            evid = evidence_hit(case, res["sources"])
             answer = res["answer"]
         except Exception as e:  # noqa: BLE001 - record the failure, continue with remaining cases
-            verdict, hit, answer = "ERROR", None, f"{type(e).__name__}: {e}"
+            verdict, hit, evid, answer = "ERROR", None, None, f"{type(e).__name__}: {e}"
         rows.append({
             "id": case["id"],
             "type": case["type"],
@@ -137,9 +136,11 @@ def main():
             "expected": case["expected"],
             "answer": answer,
             "retrieval_hit": hit,
+            "evidence_hit": evid,
             "verdict": verdict,
         })
-        print(f"[{i}/{len(cases)}] #{case['id']} {case['type']:<13} hit={hit!s:<5} {verdict}")
+        progress = f"[{i}/{len(cases)}] #{case['id']} {case['type']:<13}"
+        print(f"{progress} hit={hit!s:<5} evid={evid!s:<5} {verdict}")
 
     summary = summarize(rows)
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
