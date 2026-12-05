@@ -22,3 +22,8 @@ CHUNK_OVERLAP = 150
 
 TOP_K = 5
 
+
+# Reranking: fetch RERANK_CANDIDATES chunks by vector search, re-score them with a
+# cross-encoder and keep the best TOP_K. Empty RERANK_MODEL disables reranking.
+RERANK_MODEL = os.getenv("RERANK_MODEL", "")
+RERANK_CANDIDATES = 20

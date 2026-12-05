@@ -3,6 +3,7 @@ from functools import lru_cache
 
 import litellm
 from fastembed import TextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from litellm import ModelResponse
 from qdrant_client import QdrantClient
 
@@ -26,16 +27,38 @@ def _embedder():
 
 
 @lru_cache
+def _reranker(model_name):
+    """Load a cross-encoder reranker once per model name and reuse it."""
+    return TextCrossEncoder(model_name, cache_dir=str(config.EMBED_CACHE))
+
+
+@lru_cache
 def _client():
     """Open the local Qdrant database once and reuse it."""
     return QdrantClient(path=str(config.QDRANT_PATH))
 
 
-def retrieve(question, k=config.TOP_K):
-    """Return the k chunks most similar to the question, with their similarity scores."""
+def dense_search(question, n):
+    """Return the n chunks whose embeddings are closest to the question."""
     qvec = next(iter(_embedder().embed([question]))).tolist()
-    hits = _client().query_points(config.COLLECTION, query=qvec, limit=k).points
-    return [{**h.payload, "score": round(h.score, 3)} for h in hits]
+    hits = _client().query_points(config.COLLECTION, query=qvec, limit=n).points
+    return [{**(h.payload or {}), "score": round(h.score, 3)} for h in hits]
+
+
+def retrieve(question, k=config.TOP_K, rerank_model=None):
+    """Return the k best chunks; with a reranker, re-score a larger candidate set first.
+
+    rerank_model=None uses config.RERANK_MODEL; pass "" to force plain vector search.
+    """
+    model = config.RERANK_MODEL if rerank_model is None else rerank_model
+    if not model:
+        return dense_search(question, k)
+    candidates = dense_search(question, max(k, config.RERANK_CANDIDATES))
+    scores = _reranker(model).rerank(question, [c["text"] for c in candidates])
+    for chunk, score in zip(candidates, scores):
+        chunk["rerank_score"] = round(float(score), 3)
+    candidates.sort(key=lambda c: c["rerank_score"], reverse=True)
+    return candidates[:k]
 
 
 def page_label(chunk):

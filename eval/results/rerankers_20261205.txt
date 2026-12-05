@@ -1,0 +1,8 @@
+56 scored cases, top_k=5, candidates=20
+
+reranker                            evid@k   hit@k  s/query  evidence misses
+(none: vector search only)           51/56   54/56     0.01  [4, 27, 40, 43, 60]
+Xenova/ms-marco-MiniLM-L-6-v2        52/56   54/56     0.84  [4, 28, 36, 60]
+Xenova/ms-marco-MiniLM-L-12-v2       52/56   53/56     1.54  [4, 28, 36, 40]
+jinaai/jina-reranker-v1-tiny-en      53/56   54/56     0.64  [4, 28, 60]
+BAAI/bge-reranker-base               51/56   54/56     4.35  [4, 28, 30, 36, 37]
