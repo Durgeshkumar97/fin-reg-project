@@ -67,11 +67,15 @@ def judge(case, answer):
 
 
 def retrieval_hit(case, sources):
-    """Return True if an expected (file, page) was retrieved, or None for negative cases."""
+    """Return True if an expected (file, page) falls in a retrieved chunk's page range, or None for negative cases."""
     if not case["sources"]:
         return None  # Negative cases have no expected source, so retrieval is not scored.
-    got = {(s["source"], s["page"]) for s in sources}
-    return any((e["file"], e["page"]) in got for e in case["sources"])
+    got = [(s["source"], s["page"], s.get("page_end", s["page"])) for s in sources]
+    return any(
+        f == e["file"] and p0 <= e["page"] <= p1
+        for e in case["sources"]
+        for f, p0, p1 in got
+    )
 
 
 def summarize(rows):
