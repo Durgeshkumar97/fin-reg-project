@@ -1,0 +1,7 @@
+56 scored cases, top_k=5, candidates=20
+
+setup               evid@k   hit@k  s/query  evidence misses
+vector               51/56   54/56     0.01  [4, 27, 40, 43, 60]
+vector + rerank      53/56   54/56     0.70  [4, 28, 60]
+hybrid               51/56   54/56     0.01  [4, 28, 36, 37, 60]
+hybrid + rerank      54/56   55/56     1.05  [28, 60]

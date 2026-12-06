@@ -29,7 +29,8 @@ def main():
     status = subprocess.run(
         ["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT, check=True
     ).stdout
-    bad = [line for line in status.splitlines() if any(x in line for x in (".env", "data/", ".claude"))]
+    paths = [line[3:] for line in status.splitlines()]
+    bad = [p for p in paths if p == ".env" or p.startswith(("data/", ".claude"))]
     check("no secrets/data in git status", not bad, str(bad) if bad else "")
 
     try:

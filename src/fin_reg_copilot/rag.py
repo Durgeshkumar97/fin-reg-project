@@ -1,4 +1,5 @@
 """Retrieve top-k chunks and ask the LLM to answer only from them, with citations."""
+import re
 from functools import lru_cache
 
 import litellm
@@ -6,6 +7,7 @@ from fastembed import TextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 from litellm import ModelResponse
 from qdrant_client import QdrantClient
+from rank_bm25 import BM25Okapi
 
 from fin_reg_copilot import config
 
@@ -42,18 +44,61 @@ def dense_search(question, n):
     """Return the n chunks whose embeddings are closest to the question."""
     qvec = next(iter(_embedder().embed([question]))).tolist()
     hits = _client().query_points(config.COLLECTION, query=qvec, limit=n).points
-    return [{**(h.payload or {}), "score": round(h.score, 3)} for h in hits]
+    return [{"id": h.id, **(h.payload or {}), "score": round(h.score, 3)} for h in hits]
 
 
-def retrieve(question, k=config.TOP_K, rerank_model=None):
-    """Return the k best chunks; with a reranker, re-score a larger candidate set first.
+def tokenize(text):
+    """Lowercase word tokens for keyword search."""
+    return re.findall(r"[a-z0-9]+", text.lower())
 
-    rerank_model=None uses config.RERANK_MODEL; pass "" to force plain vector search.
+
+@lru_cache
+def _bm25_index():
+    """Build a BM25 index over every chunk in the collection (built once per process)."""
+    points, _ = _client().scroll(config.COLLECTION, limit=100_000, with_payload=True)
+    chunks = [{"id": p.id, **(p.payload or {})} for p in points]
+    return BM25Okapi([tokenize(c["text"]) for c in chunks]), chunks
+
+
+def bm25_search(question, n):
+    """Return the n chunks with the highest BM25 keyword score for the question."""
+    index, chunks = _bm25_index()
+    scores = index.get_scores(tokenize(question))
+    ranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)[:n]
+    return [{**chunks[i], "bm25_score": round(float(scores[i]), 3)} for i in ranked]
+
+
+def rrf_merge(result_lists, rrf_k=config.RRF_K):
+    """Merge ranked lists with Reciprocal Rank Fusion: score = sum of 1 / (rrf_k + rank)."""
+    fused, scores = {}, {}
+    for results in result_lists:
+        for rank, chunk in enumerate(results, 1):
+            fused.setdefault(chunk["id"], {}).update(chunk)
+            scores[chunk["id"]] = scores.get(chunk["id"], 0.0) + 1 / (rrf_k + rank)
+    for cid, chunk in fused.items():
+        chunk["rrf_score"] = round(scores[cid], 5)
+    return sorted(fused.values(), key=lambda c: c["rrf_score"], reverse=True)
+
+
+def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None):
+    """Return the k best chunks.
+
+    hybrid: merge vector and BM25 candidates with RRF (None uses config.HYBRID).
+    rerank_model: re-score candidates with a cross-encoder (None uses config.RERANK_MODEL,
+    "" disables reranking).
     """
     model = config.RERANK_MODEL if rerank_model is None else rerank_model
-    if not model:
+    use_hybrid = config.HYBRID if hybrid is None else hybrid
+    if not model and not use_hybrid:
         return dense_search(question, k)
-    candidates = dense_search(question, max(k, config.RERANK_CANDIDATES))
+
+    n = max(k, config.RERANK_CANDIDATES)
+    candidates = dense_search(question, n)
+    if use_hybrid:
+        candidates = rrf_merge([candidates, bm25_search(question, n)])
+    if not model:
+        return candidates[:k]
+
     scores = _reranker(model).rerank(question, [c["text"] for c in candidates])
     for chunk, score in zip(candidates, scores):
         chunk["rerank_score"] = round(float(score), 3)

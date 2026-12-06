@@ -27,3 +27,8 @@ TOP_K = 5
 # cross-encoder and keep the best TOP_K. Empty RERANK_MODEL disables reranking.
 RERANK_MODEL = os.getenv("RERANK_MODEL", "")
 RERANK_CANDIDATES = 20
+
+
+# Hybrid search: merge vector search with BM25 keyword search (Reciprocal Rank Fusion).
+HYBRID = os.getenv("HYBRID", "0") == "1"
+RRF_K = 60  # Standard RRF constant; larger values flatten the rank weights.
