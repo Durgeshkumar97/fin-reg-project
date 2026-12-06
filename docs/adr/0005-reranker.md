@@ -1,6 +1,6 @@
 # ADR-0005: Cross-encoder reranker (jina-reranker-v1-tiny-en)
 
-- Status: Accepted (pending full answer eval)
+- Status: Accepted
 - Date: 2026-12-05
 - Results: `eval/results/rerankers_20261205.txt`
 
@@ -47,3 +47,17 @@ Chosen model: `jinaai/jina-reranker-v1-tiny-en`.
 2. Hybrid search (BM25 + dense) for #4.
 3. Future experiment: TOP_K = 7 with reranking (would recover #28), only with a
    held-out set to avoid overfitting.
+
+## Full answer eval (with reranker)
+Runs: `run_20261206-1915`, `run_20261206-1927` (identical results).
+
+| | Chunking only (ADR-0003) | + Reranker |
+|---|---|---|
+| Correct | 53/61 (87%) | **55/61 (90%)** |
+| Partial / Wrong | 4 / 4 | 4 / 2 |
+| Evidence hit@5 | 51/56 | 53/56 |
+
+- Fixed: #27, #40 (WRONG -> CORRECT); #43 WRONG -> PARTIAL.
+- Broken: #28 (CORRECT -> WRONG), as predicted by the offline evidence check.
+- Every case with an evidence miss (#4, #28, #60) is non-correct, so offline
+  evidence hit@5 predicted the answer-level change.
