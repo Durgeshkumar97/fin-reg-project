@@ -2,6 +2,7 @@
 
 Run: uv run python scripts/run_eval.py            (all cases)
      uv run python scripts/run_eval.py --limit 3  (quick smoke test)
+     uv run python scripts/run_eval.py --ids 36,41,43,52  (only these cases)
 
 Metrics per case:
 - retrieval_hit: does an expected page lie in a retrieved chunk's page range?
@@ -113,9 +114,13 @@ def main():
     """Run the eval set, print a summary and save per-case results."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only run the first N cases")
+    parser.add_argument("--ids", default="", help="comma-separated case ids to run, e.g. 36,41")
     args = parser.parse_args()
 
     cases = [json.loads(line) for line in CASES.read_text().splitlines() if line.strip()]
+    if args.ids:
+        wanted = {int(x) for x in args.ids.split(",")}
+        cases = [c for c in cases if c["id"] in wanted]
     cases = cases[: args.limit] if args.limit else cases
 
     rows = []
@@ -143,7 +148,7 @@ def main():
         print(f"{progress} hit={hit!s:<5} evid={evid!s:<5} {verdict}")
 
     summary = summarize(rows)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M") + ("-subset" if args.ids or args.limit else "")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     run_lines = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
     (OUT_DIR / f"run_{stamp}.jsonl").write_text(run_lines)

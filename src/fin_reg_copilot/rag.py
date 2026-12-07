@@ -13,6 +13,8 @@ from fin_reg_copilot import config
 
 PROMPT = """You answer questions about financial regulatory documents.
 Use ONLY the context below. If the answer is not in the context, say "I don't know based on the documents."
+Answer completely: include every condition, exception, limit, number and date from the context
+that applies to the question. If the context lists several items, list all of them.
 Cite sources like [file.pdf p.3] after each claim.
 
 Context:
