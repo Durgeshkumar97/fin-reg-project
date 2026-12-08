@@ -29,10 +29,11 @@ def main():
     status = subprocess.run(
         ["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT, check=True
     ).stdout
+    # Compare exact paths so files like .env.example are not flagged as secrets.
     paths = [line[3:] for line in status.splitlines()]
     bad = [p for p in paths if p == ".env" or p.startswith(("data/", ".claude"))]
     check("no secrets/data in git status", not bad, str(bad) if bad else "")
-
+    
     try:
         for f in ["src/fin_reg_copilot/ingest.py", "src/fin_reg_copilot/rag.py",
                   "src/fin_reg_copilot/metrics.py", "scripts/run_eval.py"]:
@@ -52,24 +53,32 @@ def main():
               page_label({"page": 6, "page_end": 7})]
     check("page_label", labels == ["p.6", "p.6", "p.6-7"], str(labels))
 
-    cases = [json.loads(line) for line in (ROOT / "tests" / "eval_cases.jsonl").read_text().splitlines()
-             if line.strip()]
+    def load(name):
+        path = ROOT / "tests" / name
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+    cases = load("eval_cases.jsonl")
+    heldout = load("heldout_cases.jsonl")
     scored = [c for c in cases if c["sources"]]
 
-    # Every evidence quote must exist, word for word, on the case's source pages.
+    # Every evidence quote (main and held-out sets) must exist, word for word, on its source pages.
     page_text = {}
     for pdf in sorted(config.RAW_DIR.glob("*.pdf")):
         for page_no, text in load_pages(pdf):
             page_text[(pdf.name, page_no)] = normalize(text)
+    all_scored = scored + [c for c in heldout if c["sources"]]
     not_found = [
-        c["id"] for c in scored
+        c["id"] for c in all_scored
         for e in c.get("evidence", [])
         if normalize(e) not in " ".join(page_text.get((s["file"], s["page"]), "") for s in c["sources"])
     ]
-    no_evidence = [c["id"] for c in scored if not c.get("evidence")]
+    no_evidence = [c["id"] for c in all_scored if not c.get("evidence")]
     check("evidence quotes exist in source PDFs", not not_found and not no_evidence,
-          f"not_found={not_found} no_evidence={no_evidence}")
+          f"cases={len(all_scored)} not_found={not_found} no_evidence={no_evidence}")
 
+    # Retrieval metrics are reported for the main set only; the held-out set is never used for tuning.
     page_misses, evid_misses = [], []
     for c in scored:
         chunks = retrieve(c["question"])

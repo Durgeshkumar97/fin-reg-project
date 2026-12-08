@@ -3,6 +3,7 @@
 Run: uv run python scripts/run_eval.py            (all cases)
      uv run python scripts/run_eval.py --limit 3  (quick smoke test)
      uv run python scripts/run_eval.py --ids 36,41,43,52  (only these cases)
+     uv run python scripts/run_eval.py --cases tests/heldout_cases.jsonl  (another case file)
 
 Metrics per case:
 - retrieval_hit: does an expected page lie in a retrieved chunk's page range?
@@ -14,6 +15,7 @@ import json
 import time
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 
 import litellm
 from litellm import ModelResponse
@@ -57,7 +59,7 @@ def call_llm(prompt):
 def judge(case, answer):
     """Return CORRECT, PARTIAL, WRONG or UNPARSED for one answer."""
     if case["type"] == "negative":
-        said_idk = "don't know" in answer.lower().replace("\u2019", "'")
+        said_idk = "don't know" in answer.lower().replace("’", "'")
         return "CORRECT" if said_idk else "WRONG"
     prompt = JUDGE_PROMPT.format(
         question=case["question"],
@@ -115,9 +117,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only run the first N cases")
     parser.add_argument("--ids", default="", help="comma-separated case ids to run, e.g. 36,41")
+    parser.add_argument("--cases", default=str(CASES), help="path to a JSONL case file")
     args = parser.parse_args()
 
-    cases = [json.loads(line) for line in CASES.read_text().splitlines() if line.strip()]
+    cases_path = Path(args.cases)
+    cases = [json.loads(line) for line in cases_path.read_text().splitlines() if line.strip()]
     if args.ids:
         wanted = {int(x) for x in args.ids.split(",")}
         cases = [c for c in cases if c["id"] in wanted]
@@ -148,7 +152,11 @@ def main():
         print(f"{progress} hit={hit!s:<5} evid={evid!s:<5} {verdict}")
 
     summary = summarize(rows)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M") + ("-subset" if args.ids or args.limit else "")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    if cases_path.resolve() != CASES.resolve():
+        stamp += f"-{cases_path.stem}"  # e.g. run_20261208-2230-heldout_cases.jsonl
+    if args.ids or args.limit:
+        stamp += "-subset"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     run_lines = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
     (OUT_DIR / f"run_{stamp}.jsonl").write_text(run_lines)
@@ -159,6 +167,7 @@ def main():
         "chunk_size": config.CHUNK_SIZE,
         "overlap": config.CHUNK_OVERLAP,
         "top_k": config.TOP_K,
+        "cases_file": str(cases_path),
         "n_cases": len(rows),
         "summary": summary,
     }
