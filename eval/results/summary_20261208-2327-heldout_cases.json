@@ -1,0 +1,66 @@
+{
+  "timestamp": "20261208-2327-heldout_cases",
+  "llm": "gemini/gemini-3.5-flash-lite",
+  "embed": "BAAI/bge-small-en-v1.5",
+  "chunk_size": 1000,
+  "overlap": 150,
+  "top_k": 5,
+  "cases_file": "tests/heldout_cases.jsonl",
+  "n_cases": 21,
+  "summary": {
+    "fact": {
+      "n": 10,
+      "retrieval_hit_rate": 1.0,
+      "evidence_hit_rate": 1.0,
+      "correct": 10,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "ALL": {
+      "n": 21,
+      "retrieval_hit_rate": 1.0,
+      "evidence_hit_rate": 1.0,
+      "correct": 21,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "table": {
+      "n": 6,
+      "retrieval_hit_rate": 1.0,
+      "evidence_hit_rate": 1.0,
+      "correct": 6,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "distributor": {
+      "n": 1,
+      "retrieval_hit_rate": 1.0,
+      "evidence_hit_rate": 1.0,
+      "correct": 1,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "multi_doc": {
+      "n": 1,
+      "retrieval_hit_rate": 1.0,
+      "evidence_hit_rate": 1.0,
+      "correct": 1,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    },
+    "negative": {
+      "n": 3,
+      "retrieval_hit_rate": null,
+      "evidence_hit_rate": null,
+      "correct": 3,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0
+    }
+  }
+}
