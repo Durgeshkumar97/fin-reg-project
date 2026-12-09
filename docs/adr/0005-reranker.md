@@ -41,6 +41,8 @@ Chosen model: `jinaai/jina-reranker-v1-tiny-en`.
 - The gain is 2 cases out of 56; it may not hold on new questions.
 - Model license not yet checked (matters before any commercial use, e.g. RiskSignal).
 
+License: Apache-2.0 (checked on the Hugging Face model card, 2026-12-09) — commercial use permitted.
+
 ## Next
 
 1. Full answer eval with the reranker (pending free-tier quota).
@@ -49,13 +51,14 @@ Chosen model: `jinaai/jina-reranker-v1-tiny-en`.
    held-out set to avoid overfitting.
 
 ## Full answer eval (with reranker)
+
 Runs: `run_20261206-1915`, `run_20261206-1927` (identical results).
 
-| | Chunking only (ADR-0003) | + Reranker |
-|---|---|---|
-| Correct | 53/61 (87%) | **55/61 (90%)** |
-| Partial / Wrong | 4 / 4 | 4 / 2 |
-| Evidence hit@5 | 51/56 | 53/56 |
+|                 | Chunking only (ADR-0003) | + Reranker      |
+| --------------- | ------------------------ | --------------- |
+| Correct         | 53/61 (87%)              | **55/61 (90%)** |
+| Partial / Wrong | 4 / 4                    | 4 / 2           |
+| Evidence hit@5  | 51/56                    | 53/56           |
 
 - Fixed: #27, #40 (WRONG -> CORRECT); #43 WRONG -> PARTIAL.
 - Broken: #28 (CORRECT -> WRONG), as predicted by the offline evidence check.
