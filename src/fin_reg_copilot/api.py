@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
+
 from fin_reg_copilot import rag
 
-app = FastAPI(title="Fin-Reag Copilot")
+app = FastAPI(title="Fin-Reg Copilot")
 
 class Ask(BaseModel):
     question: str

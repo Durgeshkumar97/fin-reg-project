@@ -495,7 +495,6 @@ dependencies = [
     { name = "fastapi" },
     { name = "fastembed" },
     { name = "litellm" },
-    { name = "litelm" },
     { name = "pypdf" },
     { name = "python-dotenv" },
     { name = "qdrant-client" },
@@ -514,7 +513,6 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "fastembed", specifier = ">=0.9.1" },
     { name = "litellm", specifier = ">=1.110.2" },
-    { name = "litelm", specifier = ">=0.7.0" },
     { name = "pypdf", specifier = ">=7.1.1" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "qdrant-client", specifier = ">=1.20.0" },
@@ -1137,20 +1135,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/73/b1/fd1d5e306de1ac528a9344a38d528dab9e13f7c96c3f197acbcfb5375567/litellm-1.110.2-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:4a60695eb840bcb040f09ff2c67581f7b4bd0386cf568c282b532924225719cf", size = 43172399, upload-time = "2026-11-20T04:05:38.138Z" },
     { url = "https://files.pythonhosted.org/packages/8f/77/c815b917e038eaa723f164360cccb3c4cc597bc9867b123057ac3a6ae9bb/litellm-1.110.2-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:507fe440514f4234434b3e4cc60952b5253058c8f0c20afaa462f583260a9a24", size = 44121927, upload-time = "2026-11-20T04:05:42.018Z" },
     { url = "https://files.pythonhosted.org/packages/69/2b/f3e05ed9014c3f6fb54b3a9d338401eac8407b8e156e6395a0c6b5c2f725/litellm-1.110.2-cp310-abi3-win_amd64.whl", hash = "sha256:7db952ab951f6fd59d7b88706f0a5794d2d3b4fde7a47f0bdc7e1effd4d61502", size = 45273032, upload-time = "2026-11-20T04:05:45.873Z" },
-]
-
-[[package]]
-name = "litelm"
-version = "0.7.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx2" },
-    { name = "openai" },
-    { name = "pydantic" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/d8/a7d21ee83b5cd3f02d1c588bbfaf447805c99919e059b45e7cfb73e01923/litelm-0.7.0.tar.gz", hash = "sha256:7a6ae3732b4ae9100855f3dc8b0a303d501c5c7b2a4041e6ef3e50c93307d078", size = 292439, upload-time = "2026-11-03T00:55:02.031Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/98/3879b03776384cfdc9fe3f7715f83a904923599003b1de98ead813ea264b/litelm-0.7.0-py3-none-any.whl", hash = "sha256:c61a8c314cee62bf23fb9893ac84333796ae3c6dd87c82aeea00a1d23b0c5653", size = 45308, upload-time = "2026-11-03T00:55:00.549Z" },
 ]
 
 [[package]]

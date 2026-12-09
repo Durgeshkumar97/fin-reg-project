@@ -31,6 +31,11 @@ def chunk_text(text, size=config.CHUNK_SIZE, overlap=config.CHUNK_OVERLAP):
     return chunks
 
 
+def page_at(page_starts, page_numbers, offset):
+    """Return the page number whose text contains the given character offset."""
+    return page_numbers[bisect_right(page_starts, offset) - 1]
+
+
 def build_records():
     """Chunk each PDF as one continuous text so chunks can cross page boundaries."""
     records = []
@@ -44,16 +49,12 @@ def build_records():
             page_numbers.append(page_no)
             text += page_text + "\n"
 
-        def page_at(offset):
-            # Page whose text contains this character offset.
-            return page_numbers[bisect_right(page_starts, offset) - 1]
-
         for start, chunk in chunk_text(text):
             records.append({
                 "text": chunk,
                 "source": pdf.name,
-                "page": page_at(start),
-                "page_end": page_at(start + len(chunk) - 1),
+                "page": page_at(page_starts, page_numbers, start),
+                "page_end": page_at(page_starts, page_numbers, start + len(chunk) - 1),
             })
     return records
 
@@ -68,4 +69,20 @@ def main():
 
     client = QdrantClient(path=str(config.QDRANT_PATH))
     if client.collection_exists(config.COLLECTION):
-        client.delete_collection(config.COLLECTION)  # Full rebuild avoids
+        client.delete_collection(config.COLLECTION)  # Full rebuild avoids duplicate chunks.
+    client.create_collection(
+        config.COLLECTION,
+        vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE),
+    )
+    client.upsert(
+        config.COLLECTION,
+        points=[
+            PointStruct(id=str(uuid.uuid4()), vector=v.tolist(), payload=r)
+            for v, r in zip(vectors, records)
+        ],
+    )
+    print(f"Stored {len(records)} chunks in '{config.COLLECTION}'")
+
+
+if __name__ == "__main__":
+    main()

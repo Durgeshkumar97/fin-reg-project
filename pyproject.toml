@@ -11,7 +11,6 @@ dependencies = [
     "fastapi>=0.165.0",
     "fastembed>=0.9.1",
     "litellm>=1.110.2",
-    "litelm>=0.7.0",
     "pypdf>=7.1.1",
     "python-dotenv>=1.2.4",
     "qdrant-client>=1.20.0",
