@@ -19,13 +19,18 @@ def test_boundaries_are_inclusive():
     assert check_allocation("aggressive_hybrid", {"equity": 65, "debt": 35})["compliant"] is True
     assert check_allocation("aggressive_hybrid", {"equity": 80, "debt": 20})["compliant"] is True
 
+def test_missing_asset_makes_result_undetermined():
+    result = check_allocation("equity_savings", {"equity": 72})
+    assert result["compliant"] is None
+    assert result["missing"] == ["debt"]
+    assert result["violations"] == []
 
-def test_missing_asset_counts_as_zero():
-    result = check_allocation("aggressive_hybrid", {"equity": 70})
+
+def test_violation_is_final_even_with_missing_asset():
+    result = check_allocation("equity_savings", {"equity": 60})
     assert result["compliant"] is False
-    assert "debt 0%" in result["violations"][0]
-
-
+    assert result["missing"] == ["debt"]
+    
 def test_unknown_category_returns_error():
     assert "error" in check_allocation("liquid", {"debt": 100})
 

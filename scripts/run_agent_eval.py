@@ -37,10 +37,9 @@ WRONG otherwise."""
 def judge(case, answer):
     """Grade one answer. Cases without sources must say they don't know (scored by rule)."""
     text = (answer or "").replace("’", "'").lower()
-    if not case["sources"]:
-        # Out-of-scope cases pass if the answer declines; a case may list extra accepted phrases.
-        accepted = case.get("accept", ["don't know"])
-        return "CORRECT" if any(p in text for p in accepted) else "WRONG"
+    if not case["sources"] and case.get("judge") != "llm":
+        # Out-of-scope cases pass by rule if the answer says it does not know.
+        return "CORRECT" if "don't know" in text else "WRONG"
     resp = litellm.completion(
         model=config.LLM_MODEL,
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(
@@ -61,16 +60,25 @@ def tools_ok(case, trace):
 
 
 def compliance_ok(case, trace):
-    """Re-run the agent's last check_allocation call and compare with the expected verdict."""
-    if case["expected_compliant"] is None:
+    """Re-run the agent's check_allocation calls and compare with the expected verdict(s).
+
+    expected_compliant is a bool for one allocation, or a list of bools (any order)
+    when the question contains several allocations.
+    """
+    expected = case["expected_compliant"]
+    if expected is None:
         return None
     calls = [t["args"] for t in trace if t["tool"] == "check_allocation"]
     if not calls:
         return False
-    args = calls[-1]
-    allocation = {k: args[k] for k in ("equity", "debt") if k in args}
-    result = check_allocation(args.get("category", ""), allocation)
-    return result.get("compliant") == case["expected_compliant"]
+    results = [
+        check_allocation(a.get("category", ""),
+                         {k: a[k] for k in ("equity", "debt") if k in a}).get("compliant") is True
+        for a in calls
+    ]
+    if isinstance(expected, list):
+        return sorted(results[-len(expected):]) == sorted(expected)
+    return results[-1] == expected
 
 
 def summarize(rows):
