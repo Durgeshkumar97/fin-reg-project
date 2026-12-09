@@ -13,6 +13,7 @@ from fin_reg_copilot import config
 from fin_reg_copilot.ingest import build_records, load_pages
 from fin_reg_copilot.metrics import evidence_hit, normalize, retrieval_hit
 from fin_reg_copilot.rag import page_label, retrieve
+from fin_reg_copilot.rules import RULES, SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
 results = []
@@ -33,10 +34,11 @@ def main():
     paths = [line[3:] for line in status.splitlines()]
     bad = [p for p in paths if p == ".env" or p.startswith(("data/", ".claude"))]
     check("no secrets/data in git status", not bad, str(bad) if bad else "")
-    
+
     try:
         for f in ["src/fin_reg_copilot/ingest.py", "src/fin_reg_copilot/rag.py",
-                  "src/fin_reg_copilot/metrics.py", "scripts/run_eval.py"]:
+                  "src/fin_reg_copilot/metrics.py", "src/fin_reg_copilot/rules.py",
+                  "scripts/run_eval.py"]:
             py_compile.compile(str(ROOT / f), doraise=True)
         check("compile", True)
     except py_compile.PyCompileError as e:
@@ -77,6 +79,14 @@ def main():
     no_evidence = [c["id"] for c in all_scored if not c.get("evidence")]
     check("evidence quotes exist in source PDFs", not not_found and not no_evidence,
           f"cases={len(all_scored)} not_found={not_found} no_evidence={no_evidence}")
+
+    # Every allocation rule quote must exist, word for word, on its cited page.
+    rule_missing = [
+        f"{key}: {q}" for key, rule in RULES.items() for q in rule["quotes"]
+        if normalize(q) not in page_text.get((SOURCE, rule["page"]), "")
+    ]
+    check("allocation rule quotes exist in source PDF", not rule_missing,
+          str(rule_missing) if rule_missing else f"rules={len(RULES)}")
 
     # Retrieval metrics are reported for the main set only; the held-out set is never used for tuning.
     page_misses, evid_misses = [], []

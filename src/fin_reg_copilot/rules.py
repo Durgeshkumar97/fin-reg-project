@@ -1,0 +1,65 @@
+"""Allocation limits for mutual fund scheme categories, from the SEBI categorization circular.
+
+Each rule keeps the exact quote and page it comes from, so preflight can verify it against the PDF.
+"""
+
+SOURCE = "mf_categorization_feb2026.pdf"
+
+RULES = {
+    "conservative_hybrid": {
+        "name": "Conservative Hybrid Fund",
+        "page": 9,
+        "limits": {"equity": (10, 25), "debt": (75, 90)},
+        "quotes": ["between 10% and 25% of total assets", "between 75% and 90% of total assets"],
+    },
+    "balanced_hybrid": {
+        "name": "Balanced Hybrid Fund",
+        "page": 9,
+        "limits": {"equity": (40, 60), "debt": (40, 60)},
+        "quotes": ["between 40% and 60% of total assets"],
+    },
+    "aggressive_hybrid": {
+        "name": "Aggressive Hybrid Fund",
+        "page": 9,
+        "limits": {"equity": (65, 80), "debt": (20, 35)},
+        # The circular omits "and" in the debt range; the quote matches the PDF text as printed.
+        "quotes": ["between 65% and 80% of total assets", "between 20% 35% of total assets"],
+    },
+    "arbitrage": {
+        "name": "Arbitrage Fund",
+        "page": 10,
+        "limits": {"equity": (65, 100)},
+        "quotes": ["Minimum investment in equity & equity related instruments - 65% of total assets."],
+    },
+    "equity_savings": {
+        "name": "Equity Savings Fund",
+        "page": 10,
+        "limits": {"equity": (65, 100), "debt": (10, 100)},
+        "quotes": [
+            "Minimum investment in equity & equity related instruments- 65% of total assets.",
+            "Minimum Investment in debt- 10% of total assets.",
+        ],
+    },
+}
+
+
+def check_allocation(category, allocation):
+    """Check an allocation (asset class -> % of total assets) against a category's limits.
+
+    Asset classes missing from the allocation count as 0%. Returns a dict instead of raising,
+    so an agent can read the result as a tool response.
+    """
+    rule = RULES.get(category)
+    if rule is None:
+        return {"error": f"Unknown category '{category}'. Known categories: {sorted(RULES)}"}
+    violations = []
+    for asset, (low, high) in rule["limits"].items():
+        value = allocation.get(asset, 0)
+        if not low <= value <= high:
+            violations.append(f"{asset} {value}% is outside the allowed {low}-{high}%")
+    return {
+        "category": rule["name"],
+        "compliant": not violations,
+        "violations": violations,
+        "citation": f"[{SOURCE} p.{rule['page']}]",
+    }
