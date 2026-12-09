@@ -39,7 +39,6 @@ Chosen model: `jinaai/jina-reranker-v1-tiny-en`.
 - Selection bias: the model was chosen on the same 56 cases it is reported on.
   A held-out eval set is needed for an unbiased number.
 - The gain is 2 cases out of 56; it may not hold on new questions.
-- Model license not yet checked (matters before any commercial use, e.g. RiskSignal).
 
 License: Apache-2.0 (checked on the Hugging Face model card, 2026-12-09) — commercial use permitted.
 
