@@ -1,40 +1,147 @@
-# Fin-Reg Copilot
+# fin-reg-copilot
 
-RAG system that answers questions about SEBI mutual fund regulations with citations (file + page).
-Built for Independent Financial Advisors (IFAs). Answers are informational only, not investment advice.
+![CI](https://github.com/Durgeshkumar97/fin-reg-project/actions/workflows/ci.yml/badge.svg)
 
-## Status
-**v0.1-baseline**: PDF ingestion → dense retrieval → LLM answer with citations, served via FastAPI.
-Next: evaluation set (Week 2), then retrieval improvements measured against it.
+Question answering over SEBI mutual fund circulars, with page-level citations.
+A retrieval-augmented generation (RAG) pipeline built and measured step by step:
+every change is backed by an eval run and an Architecture Decision Record (ADR).
 
-## Stack
-pypdf · fastembed (bge-small-en-v1.5) · Qdrant (local) · LiteLLM → Gemini · FastAPI · uv
-Design decisions and trade-offs: [docs/adr/0001-baseline-stack.md](docs/adr/0001-baseline-stack.md)
+> Not legal or investment advice. Answers come only from the indexed circulars and may be incomplete.
 
-## Setup
+## Results
+
+- **Main set:** 61 human-verified questions (fact, table, multi-document, supersession,
+  distributor, and negative questions whose answer is not in the documents).
+- **Held-out set:** 21 human-verified questions, never used for tuning.
+
+| Step                                     | ADR                                              | Correct (main, n=61) | Wrong | Evidence hit@5 |
+| ---------------------------------------- | ------------------------------------------------ | -------------------- | ----- | -------------- |
+| Baseline: per-page chunks, vector search | [0002](docs/adr/0002-baseline-eval.md)           | 49 (80%)             | 8     | –              |
+| Chunks cross page boundaries             | [0003](docs/adr/0003-cross-page-chunking.md)     | 53 (87%)             | 4     | 51/56          |
+| + Cross-encoder reranker                 | [0005](docs/adr/0005-reranker.md)                | 55 (90%)             | 2     | 53/56          |
+| + Hybrid search (BM25 + vector, RRF)     | [0006](docs/adr/0006-hybrid-search.md)           | 55–56 (90–92%)       | 0–1   | 54/56          |
+| + Complete-answer prompt                 | [0007](docs/adr/0007-complete-answers-prompt.md) | **58 (95%)**         | **0** | 54/56          |
+| **Held-out set (n=21), single run**      | [0008](docs/adr/0008-heldout-eval.md)            | **21 (100%)**        | 0     | 18/18          |
+
+Evidence hit@5 was introduced after the baseline ([ADR-0004](docs/adr/0004-evidence-hit-metric.md)).
+
+**How to read these numbers**
+
+- Run-to-run noise on the main set is about ±4 cases at baseline, so single-case changes are not significant.
+- The held-out score shows no sign of overfitting to the main set; it does not prove 100% accuracy
+  (95% Wilson lower bound for 21/21 is about 85%, and its questions were written from the document text).
+- The judge is the same model as the generator; spot checks agreed with a human reviewer 8/8.
+
+### Metrics
+
+- **Correct / Partial / Wrong:** an LLM judge compares the answer with the human-written expected answer.
+  Negative questions are scored by rule: the answer must say it does not know.
+- **Page hit@5:** an expected source page lies inside one of the 5 retrieved chunks.
+- **Evidence hit@5:** every human-chosen evidence quote appears word for word in the retrieved text.
+  Stricter than page hit, because a chunk can sit on the right page but miss the needed sentence.
+
+## How it works
+
+```
+Ingest:   PDFs -> pypdf text -> 1000-char chunks (150 overlap, may cross pages)
+               -> bge-small-en-v1.5 embeddings -> Qdrant (local)
+
+Query:    question -> vector top-20 + BM25 top-20 -> Reciprocal Rank Fusion
+               -> jina-reranker-v1-tiny-en -> top 5 chunks
+               -> Gemini 3.5 Flash-Lite via LiteLLM
+               -> answer from context only, cited as [file.pdf p.N]
+```
+
+| Part           | Choice                                                                             |
+| -------------- | ---------------------------------------------------------------------------------- |
+| PDF parsing    | pypdf                                                                              |
+| Embeddings     | fastembed, `BAAI/bge-small-en-v1.5` (runs locally on CPU)                          |
+| Vector store   | Qdrant, local embedded mode                                                        |
+| Keyword search | rank-bm25                                                                          |
+| Reranker       | `jinaai/jina-reranker-v1-tiny-en` (Apache-2.0)                                     |
+| LLM            | `gemini/gemini-3.5-flash-lite` through LiteLLM (provider can be swapped in `.env`) |
+| API            | FastAPI                                                                            |
+| Tooling        | uv, ruff, pytest, GitHub Actions, Docker                                           |
+
+## Quickstart
+
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+
 ```bash
 git clone git@github.com:Durgeshkumar97/fin-reg-project.git
 cd fin-reg-project
 uv sync
-cp .env.example .env        # add GEMINI_API_KEY and LLM_MODEL
+cp .env.example .env          # add your GEMINI_API_KEY
+mkdir -p data/raw             # put the circular PDFs here (from sebi.gov.in)
+uv run python -m fin_reg_copilot.ingest
+uv run uvicorn fin_reg_copilot.api:app --reload
 ```
-Put SEBI circular PDFs in `data/raw/` (not committed).
 
-## Run
-```bash
-uv run python -m fin_reg_copilot.ingest              # build the vector index
-uv run uvicorn fin_reg_copilot.api:app --reload      # start the API
-```
-Open http://localhost:8000/docs, or:
-```bash
-curl -s -X POST localhost:8000/ask -H "Content-Type: application/json" \
-  -d '{"question":"Can mutual funds invest in InvITs in debt schemes?"}'
-```
-Stop the API before re-running ingest (local Qdrant allows one process at a time).
+The PDFs, the index and model caches live in `data/`, which is not committed.
 
-## Endpoints
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/health` | Liveness check |
-| POST | `/retrieve` | Retrieved chunks only (no LLM call) |
-| POST | `/ask` | Answer with citations + sources |
+### API
+
+| Method | Path        | Purpose                                      |
+| ------ | ----------- | -------------------------------------------- |
+| GET    | `/health`   | Liveness check                               |
+| POST   | `/retrieve` | Top chunks for a question (no LLM call)      |
+| POST   | `/ask`      | Cited answer plus the chunks it was based on |
+
+```bash
+curl -s -X POST localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is the minimum investment in the underlying fund for a Fund of Funds scheme?"}'
+```
+
+### Docker
+
+```bash
+docker build -t fin-reg-copilot .
+docker run --rm --env-file .env -v "$(pwd)/data:/app/data" \
+  fin-reg-copilot uv run --no-sync python -m fin_reg_copilot.ingest
+docker run --rm --env-file .env -v "$(pwd)/data:/app/data" -p 8000:8000 fin-reg-copilot
+```
+
+## Evaluation
+
+```bash
+uv run python scripts/preflight.py                                   # local checks, no LLM calls
+uv run python scripts/run_eval.py                                    # main set
+uv run python scripts/run_eval.py --cases tests/heldout_cases.jsonl  # held-out set (run once per frozen version)
+uv run python scripts/verify_cases.py --cases tests/heldout_cases.jsonl  # human verification against PDF pages
+uv run python scripts/compare_retrieval.py                           # retrieval setups, no LLM calls
+uv run pytest -q                                                     # unit tests
+```
+
+Results are saved in `eval/results/`.
+
+## Repository layout
+
+```
+src/fin_reg_copilot/   config, ingest, rag (retrieval + answer), metrics, api
+scripts/               eval runner, case verifier, preflight, retrieval comparisons
+tests/                 eval cases (main + held-out) and unit tests
+eval/results/          every eval run and summary
+docs/adr/              architecture decision records
+```
+
+## Design decisions
+
+| ADR                                              | Decision                                          |
+| ------------------------------------------------ | ------------------------------------------------- |
+| [0001](docs/adr/0001-baseline-stack.md)          | Baseline stack                                    |
+| [0002](docs/adr/0002-baseline-eval.md)           | Baseline eval: 61 human-verified cases, LLM judge |
+| [0003](docs/adr/0003-cross-page-chunking.md)     | Let chunks cross page boundaries                  |
+| [0004](docs/adr/0004-evidence-hit-metric.md)     | Evidence hit metric (stricter than page hit)      |
+| [0005](docs/adr/0005-reranker.md)                | Cross-encoder reranker                            |
+| [0006](docs/adr/0006-hybrid-search.md)           | Hybrid BM25 + vector search                       |
+| [0007](docs/adr/0007-complete-answers-prompt.md) | Prompt asks for complete answers                  |
+| [0008](docs/adr/0008-heldout-eval.md)            | Held-out evaluation set                           |
+
+## Known limitations
+
+- **Tables:** PDF text extraction loses column headers, so some table answers are incomplete (case #36).
+- **Multi-document questions:** retrieval can miss one of the documents (case #60).
+- **Reranker trade-off:** one relevant chunk is ranked below the top 5 (case #28).
+- **Scale:** small corpus (74 chunks). Qdrant local mode allows one process at a time.
+- **Rate limits:** the Gemini free tier allows 15 requests per minute, so a full eval run takes about 10 minutes.
