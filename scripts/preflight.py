@@ -63,6 +63,7 @@ def main():
 
     cases = load("eval_cases.jsonl")
     heldout = load("heldout_cases.jsonl")
+    agent = load("agent_cases.jsonl")
     scored = [c for c in cases if c["sources"]]
 
     # Every evidence quote (main and held-out sets) must exist, word for word, on its source pages.
@@ -70,7 +71,8 @@ def main():
     for pdf in sorted(config.RAW_DIR.glob("*.pdf")):
         for page_no, text in load_pages(pdf):
             page_text[(pdf.name, page_no)] = normalize(text)
-    all_scored = scored + [c for c in heldout if c["sources"]]
+    all_scored = scored + [c for c in heldout + agent if c["sources"]]
+    
     not_found = [
         c["id"] for c in all_scored
         for e in c.get("evidence", [])
