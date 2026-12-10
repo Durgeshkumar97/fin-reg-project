@@ -1,0 +1,74 @@
+{
+  "timestamp": "20261210-1337",
+  "agent": "fin_reg_copilot.agent",
+  "llm": "gemini/gemini-3.5-flash-lite",
+  "n_cases": 20,
+  "summary": {
+    "allocation": {
+      "n": 7,
+      "tools_ok": 5,
+      "compliant_ok": "5/7",
+      "correct": 5,
+      "partial": 0,
+      "wrong": 0,
+      "other": 2,
+      "avg_llm_calls": 1.43,
+      "avg_latency_s": 1.29
+    },
+    "both": {
+      "n": 2,
+      "tools_ok": 2,
+      "compliant_ok": "2/2",
+      "correct": 2,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0,
+      "avg_llm_calls": 2.0,
+      "avg_latency_s": 2.8
+    },
+    "hard": {
+      "n": 5,
+      "tools_ok": 2,
+      "compliant_ok": "1/4",
+      "correct": 1,
+      "partial": 1,
+      "wrong": 0,
+      "other": 3,
+      "avg_llm_calls": 0.8,
+      "avg_latency_s": 1.19
+    },
+    "out_of_scope": {
+      "n": 3,
+      "tools_ok": 3,
+      "compliant_ok": "-",
+      "correct": 2,
+      "partial": 0,
+      "wrong": 0,
+      "other": 1,
+      "avg_llm_calls": 0.67,
+      "avg_latency_s": 1.09
+    },
+    "rag": {
+      "n": 3,
+      "tools_ok": 1,
+      "compliant_ok": "-",
+      "correct": 1,
+      "partial": 0,
+      "wrong": 0,
+      "other": 2,
+      "avg_llm_calls": 0.67,
+      "avg_latency_s": 1.89
+    },
+    "ALL": {
+      "n": 20,
+      "tools_ok": 13,
+      "compliant_ok": "8/13",
+      "correct": 11,
+      "partial": 1,
+      "wrong": 0,
+      "other": 8,
+      "avg_llm_calls": 1.1,
+      "avg_latency_s": 1.47
+    }
+  }
+}

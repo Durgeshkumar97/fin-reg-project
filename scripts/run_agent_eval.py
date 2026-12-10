@@ -19,7 +19,9 @@ from fin_reg_copilot.rules import check_allocation
 
 CASES = config.ROOT / "tests" / "agent_cases.jsonl"
 OUT_DIR = config.ROOT / "eval" / "results"
-SLEEP = 4.5  # Seconds per LLM call; keeps the free tier under 15 requests per minute.
+SLEEP = 6.0  # Seconds per LLM call: about 10 requests per minute, under the free-tier 15 RPM.
+RATE_LIMIT_WAIT = 60  # The free-tier limit is per minute, so wait a full minute after a 429.
+MAX_ATTEMPTS = 3  # Attempts per agent call and per judge call when rate limited.
 VERDICTS = ("CORRECT", "PARTIAL", "WRONG")
 
 JUDGE_PROMPT = """You grade an answer to a question about SEBI mutual fund regulations.
@@ -52,6 +54,36 @@ def judge(case, answer):
     words = (resp.choices[0].message.content or "").strip().split()
     first = words[0].strip(".*").upper() if words else ""
     return first if first in VERDICTS else "UNPARSED"
+
+
+def is_rate_limit(exc):
+    """True if an exception is a provider rate-limit error (HTTP 429)."""
+    return "RateLimit" in type(exc).__name__ or "429" in str(exc)
+
+
+def with_rate_limit_retry(fn, *args):
+    """Call fn(*args); after a rate-limit error wait RATE_LIMIT_WAIT and retry.
+
+    Returns (result, number of rate-limit retries). Other errors, and the last failed
+    attempt, are raised. Rate limits are infrastructure noise, not agent quality, so a case
+    is only scored as ERROR if it keeps failing.
+    """
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            return fn(*args), attempt
+        except Exception as e:
+            if not is_rate_limit(e) or attempt == MAX_ATTEMPTS - 1:
+                raise
+            print(f"  rate limited; waiting {RATE_LIMIT_WAIT}s before retrying")
+            time.sleep(RATE_LIMIT_WAIT)
+    raise RuntimeError("unreachable")
+
+
+def timed_ask(agent, question):
+    """Run agent.ask and return (result, seconds), timing only this attempt."""
+    start = time.perf_counter()
+    result = agent.ask(question)
+    return result, round(time.perf_counter() - start, 2)
 
 
 def tools_ok(case, trace):
@@ -127,13 +159,20 @@ def main():
 
     rows = []
     for i, case in enumerate(cases, 1):
-        start = time.perf_counter()
+        error, retries = "", 0
         try:
-            result, error = agent.ask(case["question"]), ""
+            (result, latency), retries = with_rate_limit_retry(timed_ask, agent, case["question"])
         except Exception as e:  # noqa: BLE001
-            result, error = {"answer": "", "trace": [], "llm_calls": 0}, f"{type(e).__name__}: {e}"
-        latency = round(time.perf_counter() - start, 2)
-        verdict = "ERROR" if error else judge(case, result["answer"])
+            result, latency = {"answer": "", "trace": [], "llm_calls": 0}, 0.0
+            error = f"agent {type(e).__name__}: {str(e)[:300]}"
+        if error:
+            verdict = "ERROR"
+        else:
+            try:
+                verdict, judge_retries = with_rate_limit_retry(judge, case, result["answer"])
+                retries += judge_retries
+            except Exception as e:  # noqa: BLE001
+                verdict, error = "ERROR", f"judge {type(e).__name__}: {str(e)[:300]}"
         row = {
             "id": case["id"],
             "type": case["type"],
@@ -146,12 +185,14 @@ def main():
             "verdict": verdict,
             "llm_calls": result["llm_calls"],
             "latency_s": latency,
+            "rate_limit_retries": retries,
             "error": error,
         }
         rows.append(row)
         print(f"[{i}/{len(cases)}] #{case['id']} {case['type']:<13} tools={row['tools_ok']!s:<5} "
-              f"compliant={row['compliant_ok']!s:<5} {verdict:<9} calls={row['llm_calls']} {latency}s")
-        # Pace by the number of LLM calls this case used (agent calls plus one judge call).
+              f"compliant={row['compliant_ok']!s:<5} {verdict:<9} calls={row['llm_calls']} {latency}s"
+              + (f" rate_limit_retries={retries}" if retries else ""))
+        # Pace by the LLM calls this case used (agent calls plus one judge call).
         time.sleep(SLEEP * (row["llm_calls"] + (1 if case["sources"] else 0)))
 
     summary = summarize(rows)

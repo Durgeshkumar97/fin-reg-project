@@ -1,0 +1,1 @@
+{"id": 213, "type": "out_of_scope", "question": "What is the current NAV of a Balanced Hybrid Fund?", "expected": "I don't know based on the documents.", "answer": "I don't know based on the documents.", "trace": [], "tools_ok": true, "compliant_ok": null, "verdict": "CORRECT", "llm_calls": 1, "latency_s": 0.74, "rate_limit_retries": 0, "error": ""}
