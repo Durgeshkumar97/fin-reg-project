@@ -1,8 +1,10 @@
 | agent | run | correct | compliant_ok | tools_ok | avg LLM calls | median latency (s) | max latency (s) | code lines | extra packages |
 |---|---|---|---|---|---|---|---|---|---|
-| agent | 20261209-1539 | 18/20 | 13/13 | 20/20 | 1.90 | 1.98 | 4.08 | 96 | 0 |
-| agent_langgraph | 20261209-1603 | 20/20 | 13/13 | 20/20 | 1.85 | 2.53 | 12.51 | 77 | 19 |
-| agent_langchain | 20261209-1625 | 20/20 | 13/13 | 20/20 | 1.85 | 3.08 | 26.35 | 63 | 20 |
+| agent | 20261210-1414 | 20/20 | 13/13 | 20/20 | 1.85 | 1.92 | 3.32 | 96 | 0 |
+| agent_langgraph | 20261210-1434 | 20/20 | 13/13 | 20/20 | 1.90 | 1.83 | 3.31 | 77 | 19 |
+| agent_langchain | 20261210-1347 | 20/20 | 13/13 | 20/20 | 1.90 | 1.58 | 3.30 | 63 | 20 |
+| agent_llamaindex | 20261210-1352 | 19/20 | 13/13 | 20/20 | 1.85 | 1.83 | 3.47 | 68 | 31 |
+| agent_crewai | 20261210-1441 | 20/20 | 13/13 | 20/20 | 2.00 | 1.75 | 4.43 | 72 | n/a (other env) |
 
 - code lines: non-blank, non-comment lines of the agent module. `agent` also defines the shared
   prompt, tool schemas and tool runner that every other version imports.

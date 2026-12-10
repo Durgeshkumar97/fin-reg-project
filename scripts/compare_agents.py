@@ -6,7 +6,7 @@ eval/results/agents_comparison.md.
 """
 import json
 import statistics
-from importlib.metadata import PackageNotFoundError, requires
+from importlib.metadata import PackageNotFoundError, requires, version
 
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
@@ -22,10 +22,18 @@ AGENTS = {
     "agent_langgraph": ["langgraph", "langchain-litellm"],
     "agent_langchain": ["langchain", "langchain-litellm"],
     "agent_llamaindex": ["llama-index-core", "llama-index-llms-litellm"],
-    "agent_crewai": ["crewai"],
+    "agent_crewai": ["crewai" ,"google-genai"],
 }
 BASE_PACKAGES = ["litellm"]
 
+def installed(packages):
+    """True if every package is installed in this environment."""
+    try:
+        for p in packages:
+            version(p)
+    except PackageNotFoundError:
+        return False
+    return True
 
 def dependency_closure(packages):
     """Return the names of the given installed packages and everything they require (no extras)."""
@@ -76,7 +84,15 @@ def main():
             continue
         comp = [r["compliant_ok"] for r in rows if r["compliant_ok"] is not None]
         latencies = [r["latency_s"] for r in rows]
-        extra = len(dependency_closure(frameworks) - base) if frameworks else 0
+        
+        if not frameworks:
+            extra = 0
+        elif installed(frameworks):
+            extra = len(dependency_closure(frameworks) - base)
+        else:
+            extra = "n/a (other env)"  
+            
+        # Counted by running this script in that framework's env.
         table.append(
             f"| {module} | {run.removeprefix(f'agent_{module}_').removesuffix('.jsonl')} "
             f"| {sum(r['verdict'] == 'CORRECT' for r in rows)}/{len(rows)} "
