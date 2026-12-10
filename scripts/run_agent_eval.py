@@ -57,9 +57,10 @@ def judge(case, answer):
 
 
 def is_rate_limit(exc):
-    """True if an exception is a provider rate-limit error (HTTP 429)."""
-    return "RateLimit" in type(exc).__name__ or "429" in str(exc)
-
+    """True for transient provider errors worth waiting for: rate limit (429) or overload (503)."""
+    name, text = type(exc).__name__, str(exc)
+    return ("RateLimit" in name or "ServiceUnavailable" in name
+            or "429" in text or "503" in text)
 
 def with_rate_limit_retry(fn, *args):
     """Call fn(*args); after a rate-limit error wait RATE_LIMIT_WAIT and retry.
