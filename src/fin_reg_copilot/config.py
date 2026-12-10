@@ -8,7 +8,8 @@ load_dotenv()
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT/ "data/raw"
 EMBED_CACHE = ROOT / "data" / "models"
-QDRANT_PATH = ROOT / "data"/"qdrant"
+# Overridable so a second environment (experiments/crewai) can use its own index copy.
+QDRANT_PATH = Path(os.getenv("QDRANT_PATH", ROOT / "data" / "qdrant"))
 
 # all collections will be stored in this collection name
 COLLECTION = "fin_docs"

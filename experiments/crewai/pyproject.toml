@@ -1,0 +1,21 @@
+[project]
+name = "fin-reg-crewai-env"
+version = "0.1.0"
+description = "Separate environment for the CrewAI agent; its dependencies conflict with the main project."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "crewai[google-genai]==1.15.51",
+    # Runtime dependencies of fin_reg_copilot's RAG core, pinned to the main project's versions.
+    # The package itself is not installed: its other dependencies (e.g. langchain-litellm) conflict
+    # with CrewAI. Code is imported from ../../src via PYTHONPATH (see env.sh).
+    "litellm==1.110.2",
+    "fastembed==0.9.1",
+    "onnxruntime==1.32.0",
+    "rank-bm25==0.2.2",
+    "pypdf==7.1.1",
+    "python-dotenv==1.2.4",
+    # qdrant-client comes from CrewAI (~1.14.3; main uses 1.20), so this env uses its own index copy.
+]
+
+[tool.uv]
+package = false
