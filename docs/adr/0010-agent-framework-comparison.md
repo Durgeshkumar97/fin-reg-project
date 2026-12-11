@@ -34,8 +34,11 @@ four frameworks and compares them on the same task, so the choice rests on measu
 | CrewAI         | 1.15.51      | 10 Dec 14:41 | 20/20     | 13/13        | 20/20    | 2.00          | 1.75 s         | 72         | 71             |
 
 \* Also defines the shared prompt, tool schemas and tool runner that the other versions import.
-\*\* Two PARTIAL grades (#201, #205) on allocation answers whose compliance verdict was correct
-(compliant_ok 13/13). LlamaIndex's earlier run (10 Dec 13:52, previous runner) scored 19/20.
+\*\* Two PARTIAL grades (#201, #205): the compliance verdicts were correct (compliant_ok 13/13), but the
+answers left out facts in the expected answer (#201 omitted the 10-25% / 75-90% limits; #205 omitted that
+equity met its minimum). Terse, not wrong. LlamaIndex's earlier run (10 Dec 13:52) scored 19/20.
+`check_allocation` returns only violations, so a compliant answer depends on the model to state the limits;
+returning the limits too is a follow-up.
 
 **Latency is not comparable across these runs.** The same LangChain code had a median of 1.58 s on
 10 Dec at 13:47 and 7.76 s on 11 Dec at 21:57 (about 5x), with a 503 "high demand" error in the
