@@ -123,20 +123,28 @@ scripts/               eval runner, case verifier, preflight, retrieval comparis
 tests/                 eval cases (main + held-out) and unit tests
 eval/results/          every eval run and summary
 docs/adr/              architecture decision records
+src/fin_reg_copilot/   config, ingest, rag, metrics, rules, api; agent_*.py (one per framework)
+scripts/               eval runners (RAG and agent), case verifier, preflight, comparisons
+tests/                 eval cases (main, held-out, agent) and unit tests
+eval/results/          every eval run and summary
+experiments/crewai/    separate environment for CrewAI (dependency conflicts)
+docs/adr/              architecture decision records
 ```
 
 ## Design decisions
 
-| ADR                                              | Decision                                          |
-| ------------------------------------------------ | ------------------------------------------------- |
-| [0001](docs/adr/0001-baseline-stack.md)          | Baseline stack                                    |
-| [0002](docs/adr/0002-baseline-eval.md)           | Baseline eval: 61 human-verified cases, LLM judge |
-| [0003](docs/adr/0003-cross-page-chunking.md)     | Let chunks cross page boundaries                  |
-| [0004](docs/adr/0004-evidence-hit-metric.md)     | Evidence hit metric (stricter than page hit)      |
-| [0005](docs/adr/0005-reranker.md)                | Cross-encoder reranker                            |
-| [0006](docs/adr/0006-hybrid-search.md)           | Hybrid BM25 + vector search                       |
-| [0007](docs/adr/0007-complete-answers-prompt.md) | Prompt asks for complete answers                  |
-| [0008](docs/adr/0008-heldout-eval.md)            | Held-out evaluation set                           |
+| ADR                                                 | Decision                                          |
+| --------------------------------------------------- | ------------------------------------------------- |
+| [0001](docs/adr/0001-baseline-stack.md)             | Baseline stack                                    |
+| [0002](docs/adr/0002-baseline-eval.md)              | Baseline eval: 61 human-verified cases, LLM judge |
+| [0003](docs/adr/0003-cross-page-chunking.md)        | Let chunks cross page boundaries                  |
+| [0004](docs/adr/0004-evidence-hit-metric.md)        | Evidence hit metric (stricter than page hit)      |
+| [0005](docs/adr/0005-reranker.md)                   | Cross-encoder reranker                            |
+| [0006](docs/adr/0006-hybrid-search.md)              | Hybrid BM25 + vector search                       |
+| [0007](docs/adr/0007-complete-answers-prompt.md)    | Prompt asks for complete answers                  |
+| [0008](docs/adr/0008-heldout-eval.md)               | Held-out evaluation set                           |
+| [0009](docs/adr/0009-baseline-agent.md)             | Framework-free agent baseline and agent eval      |
+| [0010](docs/adr/0010-agent-framework-comparison.md) | Agent framework comparison: LangGraph chosen      |
 
 ## Known limitations
 
@@ -145,3 +153,38 @@ docs/adr/              architecture decision records
 - **Reranker trade-off:** one relevant chunk is ranked below the top 5 (case #28).
 - **Scale:** small corpus (74 chunks). Qdrant local mode allows one process at a time.
 - **Rate limits:** the Gemini free tier allows 15 requests per minute, so a full eval run takes about 10 minutes.
+
+## Agents
+
+The same tool-calling agent is built five ways and compared on one eval
+([ADR-0009](docs/adr/0009-baseline-agent.md), [ADR-0010](docs/adr/0010-agent-framework-comparison.md)).
+Two tools: `search_circulars` (the RAG pipeline) and `check_allocation` (deterministic SEBI limits with
+cited quotes; the LLM never does the compliance arithmetic).
+
+Agent eval: 20 human-verified cases (allocation checks, RAG questions, both, out of scope, and hard cases
+such as two funds in one question, fractions in words, a missing input and decimal boundaries).
+
+| Agent                                 | Correct | Compliance verdicts | Avg LLM calls | Code lines | Extra packages |
+| ------------------------------------- | ------- | ------------------- | ------------- | ---------- | -------------- |
+| Framework-free (LiteLLM tool calling) | 20/20   | 13/13               | 1.85          | 96\*       | 0              |
+| **LangGraph** (explicit state graph)  | 20/20   | 13/13               | 1.90          | 77         | 19             |
+| LangChain (`create_agent`)            | 20/20   | 13/13               | 1.90          | 63         | 20             |
+| LlamaIndex (`FunctionAgent`)          | 18/20   | 13/13               | 1.90          | 68         | 31             |
+| CrewAI (single agent)                 | 20/20   | 13/13               | 2.00          | 72         | 71             |
+
+\* Includes the shared prompt, tool schemas and tool runner used by all versions.
+
+**Decision: LangGraph.** Quality is at the ceiling for every framework, so the choice rests on integration
+cost and control: fewest extra packages, no dependency conflicts, and every step of the agent is in our code,
+which matters for a compliance tool. Notable findings:
+
+- Gemini 3 needs its "thought signatures" sent back with tool results. LlamaIndex keeps them; LangChain,
+  LangGraph and CrewAI drop them and work only because LiteLLM also embeds them in the tool call id.
+- Current CrewAI conflicts with the main stack (openai, pydantic, qdrant-client, mcp), so it runs in a
+  separate environment (`experiments/crewai`) with a verified identical retrieval index.
+- Latency on the free tier varied about 5x with API load for the same code, so it was not used to compare.
+
+```bash
+uv run python -m fin_reg_copilot.agent_langgraph "Is a Balanced Hybrid Fund with 50% equity and 50% debt compliant?"
+uv run python scripts/run_agent_eval.py --agent fin_reg_copilot.agent_langgraph
+```
