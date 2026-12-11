@@ -3,16 +3,22 @@
 Run: uv run python scripts/preflight.py
 No LLM calls; uses only local embeddings and Qdrant.
 """
+import contextlib
+import io
 import json
 import py_compile
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+from qdrant_client import QdrantClient
 
 from fin_reg_copilot import config
 from fin_reg_copilot.ingest import build_records, load_pages
+from fin_reg_copilot.ingest import main as ingest_main
 from fin_reg_copilot.metrics import evidence_hit, normalize, retrieval_hit
-from fin_reg_copilot.rag import page_label, retrieve
+from fin_reg_copilot.rag import _client, page_label, retrieve
 from fin_reg_copilot.rules import RULES, SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +29,26 @@ def check(name, ok, detail=""):
     """Record and print one check result."""
     results.append(ok)
     print(("PASS" if ok else "FAIL"), "-", name, detail)
+
+
+def ingest_into_temp_index():
+    """Run the full ingest into a temporary index and return its chunk count.
+
+    config.QDRANT_PATH is pointed at a temp folder only for this call, so the main index is
+    never written. Ingest output is silenced.
+    """
+    main_path = config.QDRANT_PATH
+    with tempfile.TemporaryDirectory() as tmp:
+        config.QDRANT_PATH = Path(tmp)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                ingest_main()
+            client = QdrantClient(path=tmp)
+            count = client.count(config.COLLECTION).count
+            client.close()
+        finally:
+            config.QDRANT_PATH = main_path
+    return count
 
 
 def main():
@@ -66,13 +92,12 @@ def main():
     agent = load("agent_cases.jsonl")
     scored = [c for c in cases if c["sources"]]
 
-    # Every evidence quote (main and held-out sets) must exist, word for word, on its source pages.
+    # Every evidence quote (main, held-out and agent sets) must exist, word for word, on its source pages.
     page_text = {}
     for pdf in sorted(config.RAW_DIR.glob("*.pdf")):
         for page_no, text in load_pages(pdf):
             page_text[(pdf.name, page_no)] = normalize(text)
     all_scored = scored + [c for c in heldout + agent if c["sources"]]
-    
     not_found = [
         c["id"] for c in all_scored
         for e in c.get("evidence", [])
@@ -102,6 +127,16 @@ def main():
     check("retrieval hit@5 >= 90%", (n - len(page_misses)) / n >= 0.9,
           f"{n - len(page_misses)}/{n} misses={page_misses}")
     print(f"INFO - evidence hit@5: {n - len(evid_misses)}/{n} misses={evid_misses}")
+
+    # Run ingest end to end into a temp index. The checks above read the existing index, so they
+    # miss a broken ingest (e.g. a truncated ingest.py) and a stale index (PDFs changed, not re-ingested).
+    live_count = _client().count(config.COLLECTION).count
+    try:
+        temp_count = ingest_into_temp_index()
+        check("ingest end to end (temp index)", temp_count == len(recs) == live_count,
+              f"temp={temp_count} records={len(recs)} live_index={live_count}")
+    except Exception as e:  # noqa: BLE001
+        check("ingest end to end (temp index)", False, f"{type(e).__name__}: {e}")
 
     print(f"\n{sum(results)}/{len(results)} checks passed")
     sys.exit(0 if all(results) else 1)
