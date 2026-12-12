@@ -100,3 +100,15 @@ correctness, so the decision rests on integration cost, control and debuggabilit
 - 20 cases written by the developer; one full run per framework on the current runner.
 - Latency could not be measured fairly (see Results); the decision does not use it.
 - The judge is the same model as the agents.
+
+## Follow-up (2026-12-12): check_allocation returns its limits
+
+`check_allocation` now returns every limit for the category, compliant or not (previously only the
+violations). The system prompt was not changed, so the tool change is the only variable.
+LlamaIndex rerun on the two incomplete cases (`agent_agent_llamaindex_20261212-2117-subset`):
+
+- #201: the answer now states both limits (10-25% equity, 75-90% debt), taken from the tool result.
+- #205: content unchanged; it still omits that equity met its 65% minimum. The judge graded it CORRECT
+  this time and PARTIAL before, which is judge variance, not an improvement.
+  Two cases and one run: consistent with the hypothesis for #201 only. The results table above was
+  produced with the previous tool output.

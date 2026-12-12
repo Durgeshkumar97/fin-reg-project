@@ -1,0 +1,30 @@
+{
+  "timestamp": "20261212-2117-subset",
+  "agent": "fin_reg_copilot.agent_llamaindex",
+  "llm": "gemini/gemini-3.5-flash-lite",
+  "n_cases": 2,
+  "summary": {
+    "allocation": {
+      "n": 2,
+      "tools_ok": 2,
+      "compliant_ok": "2/2",
+      "correct": 2,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0,
+      "avg_llm_calls": 2.0,
+      "avg_latency_s": 1.95
+    },
+    "ALL": {
+      "n": 2,
+      "tools_ok": 2,
+      "compliant_ok": "2/2",
+      "correct": 2,
+      "partial": 0,
+      "wrong": 0,
+      "other": 0,
+      "avg_llm_calls": 2.0,
+      "avg_latency_s": 1.95
+    }
+  }
+}

@@ -46,6 +46,7 @@ RULES = {
 def check_allocation(category, allocation):
     """Check an allocation (asset class -> % of total assets) against a category's limits.
 
+    The result also lists every limit for the category, compliant or not.
     A limit that is broken makes the result non-compliant. If every given value is within its
     limits but a limited asset class is missing, the result is undetermined (compliant=None)
     instead of treating the missing value as 0%. Returns a dict instead of raising, so an agent
@@ -73,5 +74,8 @@ def check_allocation(category, allocation):
         "compliant": compliant,
         "violations": violations,
         "missing": missing,
+        # Limits are returned even when the allocation is compliant, so an answer can state them
+        # from the tool result instead of relying on the model to recall them.
+        "limits": {asset: {"min": low, "max": high} for asset, (low, high) in rule["limits"].items()},
         "citation": f"[{SOURCE} p.{rule['page']}]",
     }

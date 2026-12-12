@@ -38,3 +38,8 @@ def test_unknown_category_returns_error():
 def test_every_rule_has_limits_quotes_and_page():
     for rule in RULES.values():
         assert rule["limits"] and rule["quotes"] and rule["page"] > 0
+
+def test_result_includes_limits_even_when_compliant():
+    result = check_allocation("conservative_hybrid", {"equity": 20, "debt": 80})
+    assert result["compliant"] is True
+    assert result["limits"] == {"equity": {"min": 10, "max": 25}, "debt": {"min": 75, "max": 90}}
