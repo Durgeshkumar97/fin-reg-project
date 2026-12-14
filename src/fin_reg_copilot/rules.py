@@ -1,6 +1,10 @@
 """Allocation limits for mutual fund scheme categories, from the SEBI categorization circular.
 
 Each rule keeps the exact quote and page it comes from, so preflight can verify it against the PDF.
+
+Source status: the categorization circular (26 Feb 2026) was rescinded from 1 April 2026 by the
+SEBI Master Circular for Mutual Funds dated 20 March 2026. The same limits appear in its
+paragraph 3.8.3, so the numbers are current; the citations point to the older circular (ADR-0011).
 """
 
 SOURCE = "mf_categorization_feb2026.pdf"
@@ -39,6 +43,8 @@ RULES = {
             "Minimum investment in equity & equity related instruments- 65% of total assets.",
             "Minimum Investment in debt- 10% of total assets.",
         ],
+        # Needs the hedged/unhedged split, which this tool does not take as input.
+        "not_checked": ["net equity exposure must be 15-40% of total assets"],
     },
 }
 
@@ -46,11 +52,12 @@ RULES = {
 def check_allocation(category, allocation):
     """Check an allocation (asset class -> % of total assets) against a category's limits.
 
-    The result also lists every limit for the category, compliant or not.
-    A limit that is broken makes the result non-compliant. If every given value is within its
-    limits but a limited asset class is missing, the result is undetermined (compliant=None)
-    instead of treating the missing value as 0%. Returns a dict instead of raising, so an agent
-    can read the result as a tool response.
+    The result also lists every limit for the category, compliant or not, and any rule of the
+    category that this tool does not check. A broken limit, or given values that add up to more
+    than 100%, makes the result non-compliant. If every given value is within its limits but a
+    limited asset class is missing, the result is undetermined (compliant=None) instead of
+    treating the missing value as 0%. Returns a dict instead of raising, so an agent can read the
+    result as a tool response.
     """
     rule = RULES.get(category)
     if rule is None:
@@ -63,6 +70,9 @@ def check_allocation(category, allocation):
         value = allocation[asset]
         if not low <= value <= high:
             violations.append(f"{asset} {value}% is outside the allowed {low}-{high}%")
+    total = sum(allocation.values())
+    if total > 100:
+        violations.append(f"the given values add up to {total}%, more than 100% of total assets")
     if violations:
         compliant = False
     elif missing:
@@ -77,5 +87,7 @@ def check_allocation(category, allocation):
         # Limits are returned even when the allocation is compliant, so an answer can state them
         # from the tool result instead of relying on the model to recall them.
         "limits": {asset: {"min": low, "max": high} for asset, (low, high) in rule["limits"].items()},
+        # Rules of this category the tool cannot check; a "compliant" result does not cover them.
+        "not_checked": rule.get("not_checked", []),
         "citation": f"[{SOURCE} p.{rule['page']}]",
     }

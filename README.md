@@ -133,18 +133,19 @@ docs/adr/              architecture decision records
 
 ## Design decisions
 
-| ADR                                                 | Decision                                          |
-| --------------------------------------------------- | ------------------------------------------------- |
-| [0001](docs/adr/0001-baseline-stack.md)             | Baseline stack                                    |
-| [0002](docs/adr/0002-baseline-eval.md)              | Baseline eval: 61 human-verified cases, LLM judge |
-| [0003](docs/adr/0003-cross-page-chunking.md)        | Let chunks cross page boundaries                  |
-| [0004](docs/adr/0004-evidence-hit-metric.md)        | Evidence hit metric (stricter than page hit)      |
-| [0005](docs/adr/0005-reranker.md)                   | Cross-encoder reranker                            |
-| [0006](docs/adr/0006-hybrid-search.md)              | Hybrid BM25 + vector search                       |
-| [0007](docs/adr/0007-complete-answers-prompt.md)    | Prompt asks for complete answers                  |
-| [0008](docs/adr/0008-heldout-eval.md)               | Held-out evaluation set                           |
-| [0009](docs/adr/0009-baseline-agent.md)             | Framework-free agent baseline and agent eval      |
-| [0010](docs/adr/0010-agent-framework-comparison.md) | Agent framework comparison: LangGraph chosen      |
+| ADR                                                     | Decision                                                         |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| [0001](docs/adr/0001-baseline-stack.md)                 | Baseline stack                                                   |
+| [0002](docs/adr/0002-baseline-eval.md)                  | Baseline eval: 61 human-verified cases, LLM judge                |
+| [0003](docs/adr/0003-cross-page-chunking.md)            | Let chunks cross page boundaries                                 |
+| [0004](docs/adr/0004-evidence-hit-metric.md)            | Evidence hit metric (stricter than page hit)                     |
+| [0005](docs/adr/0005-reranker.md)                       | Cross-encoder reranker                                           |
+| [0006](docs/adr/0006-hybrid-search.md)                  | Hybrid BM25 + vector search                                      |
+| [0007](docs/adr/0007-complete-answers-prompt.md)        | Prompt asks for complete answers                                 |
+| [0008](docs/adr/0008-heldout-eval.md)                   | Held-out evaluation set                                          |
+| [0009](docs/adr/0009-baseline-agent.md)                 | Framework-free agent baseline and agent eval                     |
+| [0010](docs/adr/0010-agent-framework-comparison.md)     | Agent framework comparison: LangGraph chosen                     |
+| [0011](docs/adr/0011-corpus-currency-and-tool-fixes.md) | Corpus currency (rescinded circulars) and check_allocation fixes |
 
 ## Known limitations
 
@@ -153,6 +154,7 @@ docs/adr/              architecture decision records
 - **Reranker trade-off:** one relevant chunk is ranked below the top 5 (case #28).
 - **Scale:** small corpus (74 chunks). Qdrant local mode allows one process at a time.
 - **Rate limits:** the Gemini free tier allows 15 requests per minute, so a full eval run takes about 10 minutes.
+- **Corpus currency:** 3 of the 5 source circulars (categorization, gold/silver valuation, borrowing) were rescinded from 1 April 2026 by the SEBI Master Circular of 20 March 2026. Their limits still match the Master Circular, but citations to them are out of date ([ADR-0011](docs/adr/0011-corpus-currency-and-tool-fixes.md)).
 
 ## Agents
 

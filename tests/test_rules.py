@@ -43,3 +43,16 @@ def test_result_includes_limits_even_when_compliant():
     result = check_allocation("conservative_hybrid", {"equity": 20, "debt": 80})
     assert result["compliant"] is True
     assert result["limits"] == {"equity": {"min": 10, "max": 25}, "debt": {"min": 75, "max": 90}}
+
+
+def test_total_over_100_is_a_violation():
+    result = check_allocation("balanced_hybrid", {"equity": 60, "debt": 60})
+    assert result["compliant"] is False
+    assert any("120" in v for v in result["violations"])
+
+
+def test_equity_savings_reports_unchecked_net_equity():
+    result = check_allocation("equity_savings", {"equity": 70, "debt": 20})
+    assert result["compliant"] is True
+    assert result["not_checked"] == ["net equity exposure must be 15-40% of total assets"]
+    assert check_allocation("conservative_hybrid", {"equity": 20, "debt": 80})["not_checked"] == []
