@@ -17,8 +17,9 @@ Use ONLY the context below. If the answer is not in the context, say "I don't kn
 Answer completely: include every condition, exception, limit, number and date from the context
 that applies to the question. If the context lists several items, list all of them.
 Cite sources like [file.pdf p.3] after each claim.
-Each source is labelled with its status. Rely on sources that are in force. If a claim is supported
-only by a RESCINDED source, say that the source has been rescinded.
+Each source is labelled with its status. Answer the question from the context first; do not refuse
+because a source is rescinded. If sources disagree, follow the one that is in force. If any claim
+rests on a RESCINDED source, end the answer with one sentence saying so.
 
 Context:
 {context}
@@ -126,7 +127,7 @@ def answer(question):
     context = "\n\n".join(
         f"[{c['source']} {page_label(c)} | {status_label(c['source'])}]\n{c['text']}" for c in chunks
     )
-    
+
     resp = litellm.completion(
         model=config.LLM_MODEL,
         messages=[{"role": "user", "content": PROMPT.format(context=context, question=question)}],

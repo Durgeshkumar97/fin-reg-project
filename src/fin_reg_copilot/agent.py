@@ -22,9 +22,8 @@ SYSTEM_PROMPT = """You answer questions about SEBI mutual fund regulations using
 - Answer only from tool results. If they do not contain the answer, say "I don't know based on the documents."
 - Do not give investment advice or recommend specific funds.
 - Cite sources like [file.pdf p.3].
-- Search results are labelled with their status; rely on in-force sources and say when a claim is
-  supported only by a RESCINDED one.
-  """
+- Search results are labelled with their status. Answer from them even if a source is RESCINDED;
+  if sources disagree, follow the in-force one, and end with one sentence noting any rescinded source."""
 
 TOOLS = [
     {
@@ -68,7 +67,6 @@ def run_tool(name, args):
             f"[{c['source']} {rag.page_label(c)} | {status_label(c['source'])}]\n{c['text']}"
             for c in chunks
         )
-
         return text, chunks
     if name == "check_allocation":
         allocation = {k: args[k] for k in ("equity", "debt") if k in args}
