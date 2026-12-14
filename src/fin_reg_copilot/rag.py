@@ -10,12 +10,15 @@ from qdrant_client import QdrantClient
 from rank_bm25 import BM25Okapi
 
 from fin_reg_copilot import config
+from fin_reg_copilot.sources import status_label
 
 PROMPT = """You answer questions about financial regulatory documents.
 Use ONLY the context below. If the answer is not in the context, say "I don't know based on the documents."
 Answer completely: include every condition, exception, limit, number and date from the context
 that applies to the question. If the context lists several items, list all of them.
 Cite sources like [file.pdf p.3] after each claim.
+Each source is labelled with its status. Rely on sources that are in force. If a claim is supported
+only by a RESCINDED source, say that the source has been rescinded.
 
 Context:
 {context}
@@ -120,7 +123,10 @@ def answer(question):
     if not config.LLM_MODEL:
         raise RuntimeError("Set LLM_MODEL in .env")
     chunks = retrieve(question)
-    context = "\n\n".join(f"[{c['source']} {page_label(c)}]\n{c['text']}" for c in chunks)
+    context = "\n\n".join(
+        f"[{c['source']} {page_label(c)} | {status_label(c['source'])}]\n{c['text']}" for c in chunks
+    )
+    
     resp = litellm.completion(
         model=config.LLM_MODEL,
         messages=[{"role": "user", "content": PROMPT.format(context=context, question=question)}],

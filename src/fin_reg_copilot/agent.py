@@ -10,6 +10,7 @@ from litellm import ModelResponse
 
 from fin_reg_copilot import config, rag
 from fin_reg_copilot.rules import RULES, check_allocation
+from fin_reg_copilot.sources import status_label
 
 MAX_STEPS = 5
 
@@ -20,7 +21,10 @@ SYSTEM_PROMPT = """You answer questions about SEBI mutual fund regulations using
   If the tool reports missing values, say compliance cannot be determined and name the missing values.
 - Answer only from tool results. If they do not contain the answer, say "I don't know based on the documents."
 - Do not give investment advice or recommend specific funds.
-- Cite sources like [file.pdf p.3]."""
+- Cite sources like [file.pdf p.3].
+- Search results are labelled with their status; rely on in-force sources and say when a claim is
+  supported only by a RESCINDED one.
+  """
 
 TOOLS = [
     {
@@ -60,7 +64,11 @@ def run_tool(name, args):
     """Run one tool call; return (text for the LLM, retrieved chunks)."""
     if name == "search_circulars":
         chunks = rag.retrieve(args.get("query", ""))
-        text = "\n\n".join(f"[{c['source']} {rag.page_label(c)}]\n{c['text']}" for c in chunks)
+        text = "\n\n".join(
+            f"[{c['source']} {rag.page_label(c)} | {status_label(c['source'])}]\n{c['text']}"
+            for c in chunks
+        )
+
         return text, chunks
     if name == "check_allocation":
         allocation = {k: args[k] for k in ("equity", "debt") if k in args}

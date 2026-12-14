@@ -20,6 +20,7 @@ from fin_reg_copilot.ingest import main as ingest_main
 from fin_reg_copilot.metrics import evidence_hit, normalize, retrieval_hit
 from fin_reg_copilot.rag import _client, page_label, retrieve
 from fin_reg_copilot.rules import RULES, SOURCE
+from fin_reg_copilot.sources import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
 results = []
@@ -106,6 +107,11 @@ def main():
     no_evidence = [c["id"] for c in all_scored if not c.get("evidence")]
     check("evidence quotes exist in source PDFs", not not_found and not no_evidence,
           f"cases={len(all_scored)} not_found={not_found} no_evidence={no_evidence}")
+    # Every PDF in data/raw must have a status (in force or rescinded) in sources.py.
+    pdfs = sorted(p.name for p in config.RAW_DIR.glob("*.pdf"))
+    unlisted = [name for name in pdfs if name not in SOURCES]
+    check("every source PDF has a status in sources.py", not unlisted,
+          str(unlisted) if unlisted else f"pdfs={len(pdfs)}")
 
     # Every allocation rule quote must exist, word for word, on its cited page.
     rule_missing = [
