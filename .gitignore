@@ -16,3 +16,5 @@ data/qdrant/
 .claude/
 data/models/
 data/qdrant_crewai/
+
+data/pending/
