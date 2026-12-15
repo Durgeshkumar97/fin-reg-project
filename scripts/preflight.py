@@ -1,8 +1,10 @@
 """Pre-commit checks: run before committing changes to the pipeline.
 
-Run: uv run python scripts/preflight.py
+Run: uv run python scripts/preflight.py [--quick]
+--quick skips the full ingest check, which takes several minutes on the large corpus.
 No LLM calls; uses only local embeddings and Qdrant.
 """
+import argparse
 import contextlib
 import io
 import json
@@ -54,6 +56,11 @@ def ingest_into_temp_index():
 
 def main():
     """Run all checks and exit with code 1 if any fail."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--quick", action="store_true",
+                        help="skip the full ingest check (several minutes on the large corpus)")
+    args = parser.parse_args()
+
     status = subprocess.run(
         ["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT, check=True
     ).stdout
@@ -107,6 +114,7 @@ def main():
     no_evidence = [c["id"] for c in all_scored if not c.get("evidence")]
     check("evidence quotes exist in source PDFs", not not_found and not no_evidence,
           f"cases={len(all_scored)} not_found={not_found} no_evidence={no_evidence}")
+
     # Every PDF in data/raw must have a status (in force or rescinded) in sources.py.
     pdfs = sorted(p.name for p in config.RAW_DIR.glob("*.pdf"))
     unlisted = [name for name in pdfs if name not in SOURCES]
@@ -136,13 +144,16 @@ def main():
 
     # Run ingest end to end into a temp index. The checks above read the existing index, so they
     # miss a broken ingest (e.g. a truncated ingest.py) and a stale index (PDFs changed, not re-ingested).
-    live_count = _client().count(config.COLLECTION).count
-    try:
-        temp_count = ingest_into_temp_index()
-        check("ingest end to end (temp index)", temp_count == len(recs) == live_count,
-              f"temp={temp_count} records={len(recs)} live_index={live_count}")
-    except Exception as e:  # noqa: BLE001
-        check("ingest end to end (temp index)", False, f"{type(e).__name__}: {e}")
+    if args.quick:
+        print("SKIP - ingest end to end (--quick)")
+    else:
+        live_count = _client().count(config.COLLECTION).count
+        try:
+            temp_count = ingest_into_temp_index()
+            check("ingest end to end (temp index)", temp_count == len(recs) == live_count,
+                  f"temp={temp_count} records={len(recs)} live_index={live_count}")
+        except Exception as e:  # noqa: BLE001
+            check("ingest end to end (temp index)", False, f"{type(e).__name__}: {e}")
 
     print(f"\n{sum(results)}/{len(results)} checks passed")
     sys.exit(0 if all(results) else 1)
