@@ -1,0 +1,108 @@
+[
+  {
+    "id": 21,
+    "action": "edit",
+    "sources": ["master:36", "master:37"],
+    "evidence": [
+      "Balanced Hybrid Fund Equity & Equity related instruments- between 40% and 60% of total assets",
+      "Debt instruments- between 40% and 60% of total assets No Arbitrage would be permitted in this scheme"
+    ],
+    "note": "MC 3.8.3 hybrid table; Balanced Hybrid row runs from p.36 to p.37"
+  },
+  {
+    "id": 1,
+    "action": "edit",
+    "sources": ["master:36"],
+    "evidence": [
+      "invest the residual portion of debt category schemes in InvITs except for Overnight Fund, Liquid Fund",
+      "Ultra Short to Short Term Fund and Money Market Fund, subject to the ceilings laid out in Paragraph 13.13.5 of this Master Circular"
+    ],
+    "expected": "Yes, the residual portion of debt schemes, except Overnight, Liquid, Ultra-Short Term, Ultra Short to Short Term and Money Market funds, subject to the ceilings in para 13.13.5 of the Master Circular",
+    "note": "Rule changed: MC 3.8.2(e) uses the new category names (Ultra-Short Term, Ultra Short to Short Term) instead of Ultra-Short Duration and Low Duration"
+  },
+  {
+    "id": 24,
+    "action": "edit",
+    "sources": ["master:37", "master:38"],
+    "evidence": [
+      "Arbitrage Fund Scheme following arbitrage strategy. Minimum investment in equity & equity related instruments- 65% of total assets.",
+      "No investment in InvITs is permitted",
+      "Mutual Funds may invest residual portion in InvITs (except for arbitrage funds)"
+    ],
+    "expected": "No. InvITs are not permitted for Arbitrage Funds (the hybrid-category InvIT allowance excludes arbitrage funds); minimum 65% in equity and equity related instruments",
+    "note": "MC 3.8.3; debt rules now include CDs, so the old debt detail was removed from the expected answer"
+  },
+  {
+    "id": 25,
+    "action": "edit",
+    "sources": ["master:38"],
+    "evidence": [
+      "Equity Savings Fund Minimum investment in equity & equity related instruments- 65% of total assets.",
+      "Net Long Equity Exposure- 15%- 40% of total assets.",
+      "Minimum investment in debt- 10% of total assets."
+    ],
+    "expected": "Minimum 65% in equity, net long equity exposure 15-40% of total assets, minimum 10% in debt",
+    "note": "MC says 'Net Long Equity Exposure' instead of 'Net equity exposure'"
+  },
+  {
+    "id": 29,
+    "action": "edit",
+    "sources": ["master:40"],
+    "evidence": [
+      "Such changes shall not be considered as fundamental attribute change.",
+      "Existing schemes shall comply with the provisions of this section latest by August 26, 2026."
+    ],
+    "expected": "By August 26, 2026 at the latest; such changes are not treated as fundamental attribute changes",
+    "note": "MC 3.8.9 gives a fixed date instead of 'within 6 months' (26 Feb 2026 + 6 months)"
+  },
+  {
+    "id": 56,
+    "action": "edit",
+    "sources": ["master:40"],
+    "evidence": [
+      "Large Cap: 1st -100th entities in terms of full market capitalization",
+      "Mid Cap: 101st -250th entities in terms of full market capitalization",
+      "Small Cap: 251st entities onwards in terms of full market capitalization"
+    ],
+    "expected": "Large cap: 1st-100th, mid cap: 101st-250th, small cap: 251st onwards, by full market capitalization",
+    "note": "Was a 'not in the documents' case; MC 3.9.1 now defines the ranks"
+  },
+  {
+    "id": 61,
+    "action": "edit",
+    "sources": ["master:1", "borrowing_mar:1"],
+    "evidence": [
+      "has been notified and the same shall come into force with effect from April 01, 2026",
+      "dated January 14, 2026 to come into force from April 01, 2026"
+    ],
+    "note": "In-force date from MC p.1; the notification date (14 Jan 2026) is stated only in the rescinded borrowing circular"
+  },
+  {
+    "id": 26,
+    "action": "keep",
+    "sources": ["categorization:11"],
+    "evidence": [
+      "Solutions oriented scheme category is being discontinued"
+    ],
+    "note": "No in-force document mentions solution oriented schemes; the rescinded circular is the only source, so the case tests the rescinded label"
+  },
+  {
+    "id": 46,
+    "action": "keep",
+    "sources": ["gold_silver:1"],
+    "evidence": [
+      "AM fixing prices of London Bullion Market Association"
+    ],
+    "note": "Question asks about the rule before the 2026 change; the rescinded circular is the right source"
+  },
+  {
+    "id": 43,
+    "action": "drop",
+    "note": "The general 20% borrowing limit is in Regulation 42(1), which is not in the corpus; Regulation 42 was amended in July 2026, so the old answer may be stale"
+  },
+  {
+    "id": 60,
+    "action": "drop",
+    "note": "Asks what 'these circulars' made effective from April 1, 2026; the question only makes sense for the rescinded circulars"
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "id": 3,
+    "action": "edit",
+    "sources": ["master:30"],
+    "evidence": [
+      "instruments of mid cap companies- 65% of total assets",
+      "Value Fund Scheme shall follow a value investment strategy. Minimum investment in equity & equity related instruments - 80% of total assets"
+    ],
+    "note": "MC 3.8.1 equity table; spacing around hyphens differs from the old circular"
+  },
+  {
+    "id": 4,
+    "action": "edit",
+    "sources": ["master:29"],
+    "evidence": [
+      "Multi Cap Fund Minimum investment in equity & equity related instruments- 75% of total assets",
+      "Minimum investment in equity & equity related instruments of large cap companies - 25% of total assets",
+      "Minimum investment in equity & equity related instruments of mid cap companies - 25% of total assets",
+      "Minimum investment in equity & equity related instruments of small cap companies - 25% of total assets"
+    ],
+    "note": "MC 3.8.1 equity table, Multi Cap Fund row"
+  },
+  {
+    "id": 12,
+    "action": "edit",
+    "sources": ["master:32"],
+    "evidence": [
+      "published and updated by AMFI in consultation with the Board on half yearly basis"
+    ],
+    "note": "MC says 'the Board' (SEBI) instead of 'SEBI'"
+  },
+  {
+    "id": 17,
+    "action": "edit",
+    "sources": ["master:34"],
+    "evidence": [
+      "Corporate Bond Fund Minimum investment in corporate bonds- 80% of total assets (only in AA+ and above rated corporate bonds)",
+      "Credit Risk Fund Minimum investment in corporate bonds- 65% of total assets (only in AA and below rated corporate bonds)",
+      "(excluding AA+ rated corporate bonds)"
+    ],
+    "note": "MC 3.8.2 debt table, rows 11 and 12"
+  },
+  {
+    "id": 47,
+    "action": "edit",
+    "sources": ["master:183"],
+    "evidence": [
+      "AMFI in consultation with the Board has prescribed a uniform policy"
+    ],
+    "note": "MC 10.9.2; says 'the Board' (SEBI) instead of 'SEBI'"
+  }
+]
