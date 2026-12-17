@@ -1,0 +1,30 @@
+{
+  "timestamp": "20261217-2137-subset",
+  "llm": "gemini/gemini-3.5-flash-lite",
+  "embed": "BAAI/bge-small-en-v1.5",
+  "chunk_size": 1000,
+  "overlap": 150,
+  "top_k": 5,
+  "cases_file": "/home/beast/projects/fin-reg-project/tests/eval_cases.jsonl",
+  "n_cases": 4,
+  "summary": {
+    "history": {
+      "n": 4,
+      "retrieval_hit_rate": 0.5,
+      "evidence_hit_rate": 0.5,
+      "correct": 2,
+      "partial": 0,
+      "wrong": 2,
+      "other": 0
+    },
+    "ALL": {
+      "n": 4,
+      "retrieval_hit_rate": 0.5,
+      "evidence_hit_rate": 0.5,
+      "correct": 2,
+      "partial": 0,
+      "wrong": 2,
+      "other": 0
+    }
+  }
+}

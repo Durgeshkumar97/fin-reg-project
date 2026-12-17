@@ -90,3 +90,22 @@ least-duplicated rescinded chunk under the cap) must be chosen on new main-set c
 - With cap 1 (`agent_agent_20261217-1758`): 19/0/0, tools 19/19, answers citing a rescinded PDF 3 [209, 211, 212].
 - #220 moved from PARTIAL to CORRECT; it uses only `check_allocation`, not retrieval, so this is judge
   variation, not an effect of the cap. The agent's retrieval cases (#208, #209) stay correct.
+
+## Main-set history cases (2026-12-17)
+Added #62-#65 to the main set (not based on held-out content): questions about rules as stated in the
+rescinded circulars. Evidence found in the top 5 (`scripts/compare_rescinded_cap.py`):
+
+| Case | none | cap 2 | cap 1 | cap 0 |
+|---|---|---|---|---|
+| #62 old InvIT exclusions (categorization p.9) | yes | yes | yes | no |
+| #63 old 6-month compliance period (categorization p.12) | no | no | no | no |
+| #64 cost of intraday borrowing, para 10.9 (borrowing p.2) | no | no | no | no |
+| #65 sectoral overlap, 3 years then merger (categorization p.4) | yes | yes | yes | yes |
+
+- No case passes without a cap or with cap 2 and fails with cap 1, so the held-out #116 pattern did not
+  recur on the main set; cap 1 stays the default. Four cases are a small sample.
+- #65 does not need the rescinded source: the Master Circular carries the same sentence.
+- #63 and #64 miss retrieval with or without a cap: questions phrased against a rescinded circular
+  retrieve poorly. Separate follow-up.
+- Eval of the four (`run_20261217-2137-subset.jsonl`): #62 and #65 correct, #63 and #64 wrong (evidence not retrieved).
+- Main set with the new cases, cap 1: page hit 56/58, evidence hit 54/58.
