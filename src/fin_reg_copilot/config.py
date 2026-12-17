@@ -14,7 +14,7 @@ QDRANT_PATH = Path(os.getenv("QDRANT_PATH", ROOT / "data" / "qdrant"))
 # all collections will be stored in this collection name
 COLLECTION = "fin_docs"
 
-EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/gemini/gemini-3.5-flash-lite")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-small-en-v1.5")
 
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 
