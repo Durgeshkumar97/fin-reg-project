@@ -88,6 +88,10 @@ def rrf_merge(result_lists, rrf_k=config.RRF_K):
 
 RESCINDED = {name for name, src in SOURCES.items() if src["status"] == "rescinded"}
 
+_MONTHS = {"jan": "january", "feb": "february", "mar": "march", "apr": "april", "may": "may",
+           "jun": "june", "jul": "july", "aug": "august", "sep": "september", "oct": "october",
+           "nov": "november", "dec": "december"}
+
 
 def _limit_rescinded(candidates, k, cap):
     """Return the first k candidates, keeping at most cap from rescinded sources (ADR-0013).
@@ -109,7 +113,56 @@ def _limit_rescinded(candidates, k, cap):
     return picked
 
 
-def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded_cap=None):
+def _doc_terms(name):
+    """Split 'mf_categorization_feb2026.pdf' into (['categorization'], 'feb', '2026')."""
+    parts = name.removesuffix(".pdf").split("_")[1:]
+    match = re.fullmatch(r"([a-z]{3})(\d{4})", parts[-1])
+    if not match:
+        return [], None, None
+    return parts[:-1], match.group(1), match.group(2)
+
+
+def named_docs(question):
+    """Return the non-Master-Circular documents the question names by topic and month-year."""
+    q = question.lower()
+    found = []
+    for name in SOURCES:
+        if "master_circular" in name:
+            continue
+        topics, mon, year = _doc_terms(name)
+        if not mon:
+            continue
+        month_ok = year in q and (_MONTHS[mon] in q or re.search(rf"\b{mon}\b", q))
+        topic_ok = any(t[:6] in q for t in topics)
+        if month_ok and topic_ok:
+            found.append(name)
+    return found
+
+
+def _select(candidates, k, cap, named, reserve):
+    """Return the top k in rank order, reserving up to `reserve` places for named documents.
+
+    Named documents are exempt from the rescinded cap; the other places follow _limit_rescinded.
+    """
+    if not named or not reserve:
+        return _limit_rescinded(candidates, k, cap)
+    reserved = [i for i, c in enumerate(candidates) if c["source"] in named][:reserve]
+    picked, rescinded = list(reserved), 0
+    for i, c in enumerate(candidates):
+        if len(picked) == k:
+            break
+        if i in reserved:
+            continue
+        if c["source"] in RESCINDED and c["source"] not in named:
+            if cap is not None and rescinded >= cap:
+                continue
+            rescinded += 1
+        picked.append(i)
+    return [candidates[i] for i in sorted(picked)]
+
+
+def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded_cap=None,
+             named_reserve=None):
     """Return the k best chunks.
 
     hybrid: merge vector and BM25 candidates with RRF (None uses config.HYBRID).
@@ -117,11 +170,15 @@ def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded
     "" disables reranking).
     rescinded_cap: at most this many chunks from rescinded sources (None uses
     config.RESCINDED_CAP; a value of k or more means no cap).
+    named_reserve: places in the top k kept for chunks of a document the question names by
+    topic and month-year (None uses config.NAMED_RESERVE; 0 disables).
     """
     model = config.RERANK_MODEL if rerank_model is None else rerank_model
     use_hybrid = config.HYBRID if hybrid is None else hybrid
     cap = config.RESCINDED_CAP if rescinded_cap is None else rescinded_cap
-    if not model and not use_hybrid and cap is None:
+    reserve = config.NAMED_RESERVE if named_reserve is None else named_reserve
+    named = named_docs(question) if reserve else []
+    if not model and not use_hybrid and cap is None and not named:
         return dense_search(question, k)
 
     n = max(k, config.RERANK_CANDIDATES)
@@ -129,13 +186,13 @@ def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded
     if use_hybrid:
         candidates = rrf_merge([candidates, bm25_search(question, n)])
     if not model:
-        return _limit_rescinded(candidates, k, cap)
+        return _select(candidates, k, cap, named, reserve)
 
     scores = _reranker(model).rerank(question, [c["text"] for c in candidates])
     for chunk, score in zip(candidates, scores):
         chunk["rerank_score"] = round(float(score), 3)
     candidates.sort(key=lambda c: c["rerank_score"], reverse=True)
-    return _limit_rescinded(candidates, k, cap)
+    return _select(candidates, k, cap, named, reserve)
 
 
 def page_label(chunk):

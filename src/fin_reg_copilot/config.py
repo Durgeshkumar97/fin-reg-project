@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = ROOT/ "data/raw"
+RAW_DIR = ROOT / "data/raw"
 EMBED_CACHE = ROOT / "data" / "models"
 # Overridable so a second environment (experiments/crewai) can use its own index copy.
 QDRANT_PATH = Path(os.getenv("QDRANT_PATH", ROOT / "data" / "qdrant"))
@@ -16,9 +16,9 @@ COLLECTION = "fin_docs"
 
 EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/gemini/gemini-3.5-flash-lite")
 
-LLM_MODEL =os.getenv("LLM_MODEL", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "")
 
-CHUNK_SIZE = 1000 # characters
+CHUNK_SIZE = 1000  # characters
 
 CHUNK_OVERLAP = 150
 
@@ -34,6 +34,10 @@ RERANK_CANDIDATES = 20
 # candidates take the freed places. Default 1 (ADR-0013); RESCINDED_CAP= (empty) means no cap.
 _cap = os.getenv("RESCINDED_CAP", "1")
 RESCINDED_CAP = int(_cap) if _cap else None
+
+# Keep this many top-k places for chunks of a document the question names by topic and
+# month-year (e.g. "categorization ... February 2026"). 0 disables.
+NAMED_RESERVE = int(os.getenv("NAMED_RESERVE", "1"))
 
 
 # Hybrid search: merge vector search with BM25 keyword search (Reciprocal Rank Fusion).
