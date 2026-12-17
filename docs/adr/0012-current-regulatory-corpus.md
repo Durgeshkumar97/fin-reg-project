@@ -51,7 +51,7 @@ and must say so when the only support it has is a rescinded document.
   - Retrieval unchanged: page hit@5 98%, evidence hit@5 96%.
   - The agent prompt got the same rule; the agent eval was not rerun.
 - (b) Master Circular added: 56 correct / 1 partial / 2 wrong on 59 re-sourced cases; see Result (b) below.
-- (c) Held-out: pending.
+- (c) Held-out: 18 correct / 0 partial / 2 wrong on 20 re-sourced cases; see Result (c) below.
 
 ## Result (b): main set on the current corpus (2026-12-16)
 
@@ -104,3 +104,40 @@ passages and the review picked one page, so the page metric counts a miss.
   new ADR, with an eval run per option.
 - #59: negative questions answered with related but non-answering context.
 - Result (c): held-out set.
+
+## Result (c): held-out set on the current corpus (2026-12-17)
+
+**Setup**
+- 15 of 21 held-out cases cited a rescinded source. They were re-sourced from the PDFs only, without
+  looking at model answers, and committed (`accf9d1`) before the run: 12 edit, 2 keep (#116: the reason
+  for the valuation change is stated only in the rescinded gold/silver circular; #118: asks for the issue
+  date of two documents in the set), 1 drop (#117, same reason as main #43). No expected answer changed.
+- Run: `eval/results/run_20261217-1256-heldout_cases.jsonl`, 20 cases, run once.
+
+| Run | Cases | Page hit@5 | Correct | Partial | Wrong |
+|---|---|---|---|---|---|
+| 8 Dec, old corpus (ADR-0008) | 21 | 18/18 | 21 | 0 | 0 |
+| 17 Dec, current corpus | 20 | 15/17 | 18 | 0 | 2 |
+
+**Cases**
+- #115 WRONG: retrieval miss. The answer page (distributor circular p.2, "with immediate effect") is not
+  in the top 5: four of the five chunks come from the Master Circular (p.251-257, p.310-311, p.668-669)
+  and one from the distributor circular p.1. The model correctly said "I don't know". Correct on 8 Dec
+  with the smaller corpus: the first observed case of the Master Circular crowding out a short circular.
+- #119 WRONG (negative): the expected answer is "I don't know", but the Master Circular (p.79, para 5.6.5) states
+  the liquid fund exit load rule and the answer cites it. The ground truth is stale: the larger corpus
+  answers a question the old corpus did not. To be relabelled in a separate commit before the next
+  held-out run; this run's score stays as recorded.
+- #107 CORRECT by the judge, but the answer says the Conservative Hybrid Fund ranges are not specified and
+  gives the Conservative Hybrid FoF ranges, which happen to be the same numbers. The answer page (MC p.36)
+  was not retrieved. Judge leniency: the score stays as recorded.
+
+**Conclusion**
+- Main set 56/1/2 (within noise); held-out 18/0/2 against 21/0/0. Of the three held-out problems, two
+  come from the larger corpus: more pages compete for the top 5 (#115, #107), and a negative case went
+  stale because the corpus now contains the answer (#119).
+- The current corpus stays: the Master Circular is the in-force source, and the old corpus gave wrong
+  rules with full confidence.
+- Follow-ups: rescinded duplicates (new ADR); retrieval of short in-force circulars next to the Master
+  Circular (e.g. per-document diversity in the top k), tuned on the main set only; re-check negative cases
+  whenever the corpus changes; judge strictness (#107).
