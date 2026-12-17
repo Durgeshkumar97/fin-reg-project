@@ -1,52 +1,83 @@
-"""Allocation limits for mutual fund scheme categories, from the SEBI categorization circular.
+"""Allocation limits for mutual fund scheme categories, from the SEBI Master Circular for MFs.
 
-Each rule keeps the exact quote and page it comes from, so preflight can verify it against the PDF.
+Each rule keeps the exact quotes and the pages they come from, so preflight can verify them against
+the PDF.
 
-Source status: the categorization circular (26 Feb 2026) was rescinded from 1 April 2026 by the
-SEBI Master Circular for Mutual Funds dated 20 March 2026. The same limits appear in its
-paragraph 3.8.3, so the numbers are current; the citations point to the older circular (ADR-0011).
+Source: Master Circular for Mutual Funds dated 20 March 2026, in force from 1 April 2026,
+paragraph 3.8.3 (hybrid schemes). Until 2026-12-17 the rules cited the categorization circular of
+26 February 2026, which the Master Circular rescinded; the limits are the same (ADR-0011, ADR-0012).
 """
 
-SOURCE = "mf_categorization_feb2026.pdf"
+SOURCE = "mf_master_circular_mar2026.pdf"
 
 RULES = {
     "conservative_hybrid": {
         "name": "Conservative Hybrid Fund",
-        "page": 9,
+        "page": 36,
         "limits": {"equity": (10, 25), "debt": (75, 90)},
-        "quotes": ["between 10% and 25% of total assets", "between 75% and 90% of total assets"],
+        "quotes": [
+            ("Conservative Hybrid Fund Investment in equity & equity related instruments- "
+            "between 10% and 25% of total assets"),
+            "Investment in Debt instruments- between 75% and 90% of total assets",
+        ],
     },
     "balanced_hybrid": {
         "name": "Balanced Hybrid Fund",
-        "page": 9,
+        # The table row starts on p.36 (equity) and continues on p.37 (debt).
+        "page": 36,
+        "page_end": 37,
         "limits": {"equity": (40, 60), "debt": (40, 60)},
-        "quotes": ["between 40% and 60% of total assets"],
+        "quotes": [
+            ("Balanced Hybrid Fund Equity & Equity related instruments- "
+            "between 40% and 60% of total assets"),
+            ("Debt instruments- between 40% and 60% of total assets "
+            "No Arbitrage would be permitted in this scheme"),
+        ],
     },
     "aggressive_hybrid": {
         "name": "Aggressive Hybrid Fund",
-        "page": 9,
+        "page": 37,
         "limits": {"equity": (65, 80), "debt": (20, 35)},
-        # The circular omits "and" in the debt range; the quote matches the PDF text as printed.
-        "quotes": ["between 65% and 80% of total assets", "between 20% 35% of total assets"],
+        "quotes": [
+            ("Aggressive Hybrid Fund Equity & Equity related instruments- "
+            "between 65% and 80% of total assets; "
+            "Debt instruments- between 20% and 35% of total assets"),
+        ],
     },
     "arbitrage": {
         "name": "Arbitrage Fund",
-        "page": 10,
+        "page": 37,
         "limits": {"equity": (65, 100)},
-        "quotes": ["Minimum investment in equity & equity related instruments - 65% of total assets."],
+        "quotes": [
+            ("Arbitrage Fund Scheme following arbitrage strategy. "
+            "Minimum investment in equity & equity related instruments- 65% of total assets."),
+        ],
     },
     "equity_savings": {
         "name": "Equity Savings Fund",
-        "page": 10,
+        "page": 38,
         "limits": {"equity": (65, 100), "debt": (10, 100)},
         "quotes": [
-            "Minimum investment in equity & equity related instruments- 65% of total assets.",
-            "Minimum Investment in debt- 10% of total assets.",
+            ("Equity Savings Fund Minimum investment in equity & equity related instruments- "
+            "65% of total assets."),
+            "Minimum investment in debt- 10% of total assets.",
+            "Net Long Equity Exposure- 15%- 40% of total assets.",
         ],
         # Needs the hedged/unhedged split, which this tool does not take as input.
-        "not_checked": ["net equity exposure must be 15-40% of total assets"],
+        "not_checked": ["net long equity exposure must be 15-40% of total assets"],
     },
 }
+
+
+def rule_pages(rule):
+    """Return the pages a rule's quotes come from, first to last."""
+    return range(rule["page"], rule.get("page_end", rule["page"]) + 1)
+
+
+def page_ref(rule):
+    """Return the page reference used in citations, e.g. 'p.36' or 'p.36-37'."""
+    end = rule.get("page_end", rule["page"])
+    return f"p.{rule['page']}" if end == rule["page"] else f"p.{rule['page']}-{end}"
 
 
 def check_allocation(category, allocation):
@@ -89,5 +120,5 @@ def check_allocation(category, allocation):
         "limits": {asset: {"min": low, "max": high} for asset, (low, high) in rule["limits"].items()},
         # Rules of this category the tool cannot check; a "compliant" result does not cover them.
         "not_checked": rule.get("not_checked", []),
-        "citation": f"[{SOURCE} p.{rule['page']}]",
+        "citation": f"[{SOURCE} {page_ref(rule)}]",
     }

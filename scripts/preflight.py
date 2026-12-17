@@ -21,7 +21,7 @@ from fin_reg_copilot.ingest import build_records, load_pages
 from fin_reg_copilot.ingest import main as ingest_main
 from fin_reg_copilot.metrics import evidence_hit, normalize, retrieval_hit
 from fin_reg_copilot.rag import _client, page_label, retrieve
-from fin_reg_copilot.rules import RULES, SOURCE
+from fin_reg_copilot.rules import RULES, SOURCE, rule_pages
 from fin_reg_copilot.sources import SOURCES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,10 +121,10 @@ def main():
     check("every source PDF has a status in sources.py", not unlisted,
           str(unlisted) if unlisted else f"pdfs={len(pdfs)}")
 
-    # Every allocation rule quote must exist, word for word, on its cited page.
+    # Every allocation rule quote must exist, word for word, on its cited page(s).
     rule_missing = [
         f"{key}: {q}" for key, rule in RULES.items() for q in rule["quotes"]
-        if normalize(q) not in page_text.get((SOURCE, rule["page"]), "")
+        if normalize(q) not in " ".join(page_text.get((SOURCE, p), "") for p in rule_pages(rule))
     ]
     check("allocation rule quotes exist in source PDF", not rule_missing,
           str(rule_missing) if rule_missing else f"rules={len(RULES)}")

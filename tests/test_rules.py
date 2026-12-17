@@ -6,7 +6,7 @@ def test_compliant_allocation():
     result = check_allocation("conservative_hybrid", {"equity": 20, "debt": 80})
     assert result["compliant"] is True
     assert result["violations"] == []
-    assert result["citation"] == "[mf_categorization_feb2026.pdf p.9]"
+    assert result["citation"] == "[mf_master_circular_mar2026.pdf p.36]"
 
 
 def test_violations_are_listed_per_asset():
@@ -54,5 +54,11 @@ def test_total_over_100_is_a_violation():
 def test_equity_savings_reports_unchecked_net_equity():
     result = check_allocation("equity_savings", {"equity": 70, "debt": 20})
     assert result["compliant"] is True
-    assert result["not_checked"] == ["net equity exposure must be 15-40% of total assets"]
+    assert result["not_checked"] == ["net long equity exposure must be 15-40% of total assets"]
     assert check_allocation("conservative_hybrid", {"equity": 20, "debt": 80})["not_checked"] == []
+
+
+def test_citation_covers_both_pages_of_balanced_hybrid():
+    """The Balanced Hybrid row spans two pages, so its citation gives a page range."""
+    result = check_allocation("balanced_hybrid", {"equity": 50, "debt": 50})
+    assert result["citation"] == "[mf_master_circular_mar2026.pdf p.36-37]"
