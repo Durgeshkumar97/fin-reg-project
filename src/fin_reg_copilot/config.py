@@ -31,8 +31,8 @@ RERANK_MODEL = os.getenv("RERANK_MODEL", "")
 RERANK_CANDIDATES = 20
 
 # ADR-0013: keep at most this many chunks from rescinded sources in the top k; the next
-# candidates take the freed places. Unset (empty) keeps every chunk, as before.
-_cap = os.getenv("RESCINDED_CAP", "")
+# candidates take the freed places. Default 1 (ADR-0013); RESCINDED_CAP= (empty) means no cap.
+_cap = os.getenv("RESCINDED_CAP", "1")
 RESCINDED_CAP = int(_cap) if _cap else None
 
 

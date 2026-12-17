@@ -1,6 +1,6 @@
 # ADR-0013: Rescinded duplicates in retrieval
 
-**Status:** Proposed (2026-12-17)
+**Status:** Accepted (2026-12-17)
 
 ## Context
 - The corpus keeps three rescinded circulars so that questions about past rules and document facts
@@ -37,5 +37,50 @@
   or two: correct / partial / wrong, answers citing a rescinded PDF, and the 3 cases that need one.
 - Run the held-out set once at the end with the chosen option.
 
+## Results (main set)
+Retrieval (`scripts/compare_rescinded_cap.py`, no LLM; 54 cases with sources):
+
+| Cap | Page hit@5 | Evidence hit@5 | Rescinded chunks per question | #26, #46, #61 evidence |
+|---|---|---|---|---|
+| none | 51/54 | 51/54 | 1.66 | all found |
+| 2 | 53/54 | 51/54 | 1.44 | all found |
+| 1 | 54/54 | 52/54 | 0.81 | all found |
+| 0 (like option A) | 52/54 | 49/54 | 0.00 | none found |
+
+Full eval with cap 1 (`run_20261217-1657`): 57 correct / 0 partial / 2 wrong, against 56 / 1 / 2
+without a cap (`run_20261216-1514`). #37 moved from PARTIAL to CORRECT because its evidence chunk now
+reaches the top 5; #36 (table parsing) and #59 (negative) are unchanged. The score change is within
+run-to-run noise; the retrieval change is not.
+
+Answers citing a rescinded PDF: 37 of 59 without a cap, 32 of 59 with cap 1; #26, #46 and #61 still
+cite the rescinded source they need. The cap frees retrieval slots but does not stop the model citing
+the one rescinded duplicate it still sees.
+
 ## Decision
-Pending.
+Option E with cap 1, now the default (`RESCINDED_CAP`; set it empty for no cap). Options C and D are
+not adopted: text matching cannot separate changed rules from facts only the rescinded circulars state.
+Option A (cap 0) loses the cases that need a rescinded source and lowers evidence hit.
+
+## Held-out (run once, `run_20261217-1718-heldout_cases`)
+18 correct / 0 partial / 2 wrong, the same total as without a cap (`run_20261217-1256`), but different cases:
+- #119 now correct: it was relabelled to a fact case after the earlier run (not an effect of the cap).
+- #115 still wrong: the short distributor circular is not retrieved (ADR-0012).
+- #116 newly wrong: it needs the rescinded gold/silver circular's reason for the change. Without a cap
+  three gold/silver chunks reach the top 5; with cap 1 only the highest-ranked one stays (p.1-2,
+  valuation norms) and the chunk with the reason (p.1, consultation text, containment 0.25) is dropped.
+- A risk for #118 (two rescinded chunks needed) was expected; it occurred on #116 instead; #118 passed.
+
+Process note: this decision and the config change were committed after the held-out run, not before;
+the #118 risk was stated in the working session but not in git history first.
+
+Consequence: cap 1 keeps the highest-ranked rescinded chunk, which can be a near-duplicate rather than
+the chunk with the unique fact. Cap 1 stays the default for now. Any change (cap 2, or keeping the
+least-duplicated rescinded chunk under the cap) must be chosen on new main-set cases of this kind;
+#116 is no longer a clean held-out test for it.
+
+## Follow-ups
+- Add main-set cases about past rules and reasons stated only in the rescinded circulars; compare cap 1,
+  cap 2 and "least-duplicated rescinded chunk first" on them.
+- Prompt: when an in-force source states the same thing, cite only the in-force source. Evaluate on
+  the main set; target fewer rescinded citations with #26, #46, #61 unchanged.
+- Agent eval with the cap (the agent uses the same `retrieve()`).
