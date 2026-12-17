@@ -141,3 +141,16 @@ passages and the review picked one page, so the page metric counts a miss.
 - Follow-ups: rescinded duplicates (new ADR); retrieval of short in-force circulars next to the Master
   Circular (e.g. per-document diversity in the top k), tuned on the main set only; re-check negative cases
   whenever the corpus changes; judge strictness (#107).
+
+## Follow-up (2026-12-17): agent set and check_allocation
+
+- Agent cases: 17 of 20 cited the rescinded categorization circular. 16 moved to the Master Circular
+  (p.36-38, p.183, p.3); #210 dropped (same reason as main #43). No expected answer changed.
+- `rules.py` now cites Master Circular para 3.8.3 (p.36-38; Balanced Hybrid p.36-37) instead of the
+  rescinded circular. The limits are unchanged; the Aggressive Hybrid quote now matches the Master
+  Circular text ("between 20% and 35%"). Preflight checks rule quotes across all cited pages.
+- Agent eval `eval/results/agent_agent_20261217-1359.jsonl` (baseline agent, 19 cases): 18 correct,
+  1 partial, 0 wrong; tool use 19/19; compliance 13/13. No answer cites the rescinded circular; 16 of 19
+  cite the Master Circular (the 3 out-of-scope cases cite nothing).
+- #220 PARTIAL is a judge miss: the answer states both violations with the right limits and citation.
+  With held-out #107 (judged CORRECT on a wrong answer), the judge errs in both directions.
