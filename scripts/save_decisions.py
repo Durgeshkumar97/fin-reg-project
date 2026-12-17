@@ -45,7 +45,7 @@ def main():
     parser.add_argument("--proposals", default=str(OUT_DIR / "eval_cases_proposals.jsonl"))
     args = parser.parse_args()
 
-    proposals_path = Path(args.proposals)
+    proposals_path = Path(args.proposals).resolve()
     proposals = {p["id"]: p for p in map(json.loads, proposals_path.read_text().splitlines()) if p}
     out = proposals_path.with_name(proposals_path.name.replace("_proposals", "_decisions"))
     batch = json.loads(Path(args.batch).read_text())

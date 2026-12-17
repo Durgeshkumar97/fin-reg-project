@@ -32,7 +32,7 @@ def main():
     parser.add_argument("--proposals", default=str(OUT_DIR / "eval_cases_proposals.jsonl"))
     args = parser.parse_args()
 
-    path = Path(args.proposals)
+    path = Path(args.proposals).resolve()
     proposals = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     decisions = path.with_name(path.name.replace("_proposals", "_decisions"))
     done = set()

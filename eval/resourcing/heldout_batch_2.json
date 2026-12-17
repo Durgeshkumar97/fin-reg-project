@@ -1,0 +1,5 @@
+[
+  {"id": 106, "action": "edit", "sources": ["master:34"],
+   "evidence": ["Gilt Fund Minimum investment in G secs- 80% of total assets (across maturity)"],
+   "note": "MC 3.8.2 debt table, Gilt Fund row; MC writes 'G secs' instead of 'G-secs'"}
+]

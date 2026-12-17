@@ -38,7 +38,7 @@ def main():
     parser.add_argument("--cases", default=str(config.ROOT / "tests" / "eval_cases.jsonl"))
     args = parser.parse_args()
 
-    cases_path = Path(args.cases)
+    cases_path = Path(args.cases).resolve()
     stem = cases_path.stem
     backup = OUT_DIR / f"{stem}_before_resourcing.jsonl"
     decisions_path = OUT_DIR / f"{stem}_decisions.jsonl"
