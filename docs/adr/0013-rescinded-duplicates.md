@@ -84,3 +84,9 @@ least-duplicated rescinded chunk under the cap) must be chosen on new main-set c
 - Prompt: when an in-force source states the same thing, cite only the in-force source. Evaluate on
   the main set; target fewer rescinded citations with #26, #46, #61 unchanged.
 - Agent eval with the cap (the agent uses the same `retrieve()`).
+
+## Agent eval with cap 1 (2026-12-17)
+- Without a cap (`agent_agent_20261217-1359`): 18/1/0, tools 19/19, answers citing a rescinded PDF 1 [209].
+- With cap 1 (`agent_agent_20261217-1758`): 19/0/0, tools 19/19, answers citing a rescinded PDF 3 [209, 211, 212].
+- #220 moved from PARTIAL to CORRECT; it uses only `check_allocation`, not retrieval, so this is judge
+  variation, not an effect of the cap. The agent's retrieval cases (#208, #209) stay correct.
