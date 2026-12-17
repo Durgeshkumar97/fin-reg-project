@@ -30,6 +30,11 @@ TOP_K = 5
 RERANK_MODEL = os.getenv("RERANK_MODEL", "")
 RERANK_CANDIDATES = 20
 
+# ADR-0013: keep at most this many chunks from rescinded sources in the top k; the next
+# candidates take the freed places. Unset (empty) keeps every chunk, as before.
+_cap = os.getenv("RESCINDED_CAP", "")
+RESCINDED_CAP = int(_cap) if _cap else None
+
 
 # Hybrid search: merge vector search with BM25 keyword search (Reciprocal Rank Fusion).
 HYBRID = os.getenv("HYBRID", "0") == "1"

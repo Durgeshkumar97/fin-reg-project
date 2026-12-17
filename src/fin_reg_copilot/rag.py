@@ -10,7 +10,7 @@ from qdrant_client import QdrantClient
 from rank_bm25 import BM25Okapi
 
 from fin_reg_copilot import config
-from fin_reg_copilot.sources import status_label
+from fin_reg_copilot.sources import SOURCES, status_label
 
 PROMPT = """You answer questions about financial regulatory documents.
 Use ONLY the context below. If the answer is not in the context, say "I don't know based on the documents."
@@ -86,16 +86,42 @@ def rrf_merge(result_lists, rrf_k=config.RRF_K):
     return sorted(fused.values(), key=lambda c: c["rrf_score"], reverse=True)
 
 
-def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None):
+RESCINDED = {name for name, src in SOURCES.items() if src["status"] == "rescinded"}
+
+
+def _limit_rescinded(candidates, k, cap):
+    """Return the first k candidates, keeping at most cap from rescinded sources (ADR-0013).
+
+    Candidates are in rank order; a rescinded chunk over the cap is skipped and the next candidate
+    takes its place. cap=None returns the first k unchanged.
+    """
+    if cap is None:
+        return candidates[:k]
+    picked, rescinded = [], 0
+    for chunk in candidates:
+        if chunk["source"] in RESCINDED:
+            if rescinded >= cap:
+                continue
+            rescinded += 1
+        picked.append(chunk)
+        if len(picked) == k:
+            break
+    return picked
+
+
+def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded_cap=None):
     """Return the k best chunks.
 
     hybrid: merge vector and BM25 candidates with RRF (None uses config.HYBRID).
     rerank_model: re-score candidates with a cross-encoder (None uses config.RERANK_MODEL,
     "" disables reranking).
+    rescinded_cap: at most this many chunks from rescinded sources (None uses
+    config.RESCINDED_CAP; a value of k or more means no cap).
     """
     model = config.RERANK_MODEL if rerank_model is None else rerank_model
     use_hybrid = config.HYBRID if hybrid is None else hybrid
-    if not model and not use_hybrid:
+    cap = config.RESCINDED_CAP if rescinded_cap is None else rescinded_cap
+    if not model and not use_hybrid and cap is None:
         return dense_search(question, k)
 
     n = max(k, config.RERANK_CANDIDATES)
@@ -103,13 +129,13 @@ def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None):
     if use_hybrid:
         candidates = rrf_merge([candidates, bm25_search(question, n)])
     if not model:
-        return candidates[:k]
+        return _limit_rescinded(candidates, k, cap)
 
     scores = _reranker(model).rerank(question, [c["text"] for c in candidates])
     for chunk, score in zip(candidates, scores):
         chunk["rerank_score"] = round(float(score), 3)
     candidates.sort(key=lambda c: c["rerank_score"], reverse=True)
-    return candidates[:k]
+    return _limit_rescinded(candidates, k, cap)
 
 
 def page_label(chunk):
