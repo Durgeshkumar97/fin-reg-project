@@ -1,0 +1,5 @@
+main set, k=5, cap=1, named_reserve=1, scored=58
+jinaai/jina-reranker-v1-tiny-en      0.13 GB  page 57/58  evidence 55/58  1.12s/q  evid misses [28, 36, 63]
+jinaai/jina-reranker-v1-turbo-en     0.15 GB  page 56/58  evidence 53/58  1.85s/q  evid misses [19, 28, 36, 40, 53]
+Xenova/ms-marco-MiniLM-L-12-v2       0.12 GB  page 56/58  evidence 55/58  3.27s/q  evid misses [28, 36, 37]
+BAAI/bge-reranker-base               1.04 GB  page 54/58  evidence 53/58  8.16s/q  evid misses [1, 28, 36, 37, 53]
