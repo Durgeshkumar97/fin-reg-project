@@ -18,7 +18,9 @@ Answer completely: include every condition, exception, limit, number and date fr
 that applies to the question. If the context lists several items, list all of them.
 Cite sources like [file.pdf p.3] after each claim.
 Each source is labelled with its status. Answer the question from the context first; do not refuse
-because a source is rescinded. If sources disagree, follow the one that is in force. If any claim
+because a source is rescinded. If sources disagree, follow the one that is in force.
+If an in-force source says the same thing as a rescinded source, cite only the in-force source;
+if only a rescinded source has the answer, answer from it and cite it. If any claim
 rests on a RESCINDED source, end the answer with one sentence saying so.
 
 Context:

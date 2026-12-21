@@ -23,7 +23,9 @@ SYSTEM_PROMPT = """You answer questions about SEBI mutual fund regulations using
 - Do not give investment advice or recommend specific funds.
 - Cite sources like [file.pdf p.3].
 - Search results are labelled with their status. Answer from them even if a source is RESCINDED;
-  if sources disagree, follow the in-force one, and end with one sentence noting any rescinded source."""
+  if sources disagree, follow the in-force one, and end with one sentence noting any rescinded source.
+- If an in-force source says the same thing as a rescinded source, cite only the in-force source;
+  if only a rescinded source has the answer, answer from it and cite it."""
 
 TOOLS = [
     {
