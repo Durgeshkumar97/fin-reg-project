@@ -1,6 +1,6 @@
 # ADR-0016: Choose the named-document chunk by question content
 
-**Status:** Accepted 2026-12-22 (follow-up to ADR-0014)
+**Status:** Accepted (2026-12-22; follow-up to ADR-0014)
 
 ## Context
 
