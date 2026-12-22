@@ -38,6 +38,9 @@ RESCINDED_CAP = int(_cap) if _cap else None
 # Keep this many top-k places for chunks of a document the question names by topic and
 # month-year (e.g. "categorization ... February 2026"). 0 disables.
 NAMED_RESERVE = int(os.getenv("NAMED_RESERVE", "1"))
+# Choose the reserved chunks by ranking the named document's chunks against the question
+# without its document reference (ADR-0014 follow-up). NAMED_RERANK=0 uses candidate order.
+NAMED_RERANK = os.getenv("NAMED_RERANK", "1") == "1"
 
 
 # Hybrid search: merge vector search with BM25 keyword search (Reciprocal Rank Fusion).

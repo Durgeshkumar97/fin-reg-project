@@ -1,4 +1,5 @@
 """Retrieve top-k chunks and ask the LLM to answer only from them, with citations."""
+import atexit
 import re
 from functools import lru_cache
 
@@ -46,6 +47,15 @@ def _reranker(model_name):
 def _client():
     """Open the local Qdrant database once and reuse it."""
     return QdrantClient(path=str(config.QDRANT_PATH))
+
+
+def _close_client():
+    """Close the Qdrant client at exit, if it was opened, before the interpreter shuts down."""
+    if _client.cache_info().currsize:
+        _client().close()
+
+
+atexit.register(_close_client)
 
 
 def dense_search(question, n):
@@ -141,6 +151,33 @@ def named_docs(question):
     return found
 
 
+_MONTH_WORDS = "|".join(sorted({*_MONTHS, *_MONTHS.values()}, key=len, reverse=True))
+
+
+def content_query(question, named):
+    """Remove the document reference from a question: status, month, year, topic words, 'circular'.
+
+    Used to rank chunks inside a named document by what the question asks rather than by how it
+    names the document (ADR-0014 follow-up).
+    """
+    topics = {t for name in named for t in _doc_terms(name)[0]}
+    parts = [_MONTH_WORDS, r"20\d\d", "rescinded", "circular", "under the",
+             *(re.escape(t[:6]) + r"\w*" for t in topics)]
+    out = re.sub(r"\b(" + "|".join(parts) + r")\b", " ", question, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", out).strip(" ,")
+
+
+def _named_best(question, named, model, n):
+    """Rank every chunk of the named documents against the content of the question; return the best n."""
+    _, chunks = _bm25_index()
+    pool = [c for c in chunks if c["source"] in named]
+    if not pool or not n:
+        return []
+    scores = _reranker(model).rerank(content_query(question, named), [c["text"] for c in pool])
+    ranked = sorted(zip(pool, scores, strict=True), key=lambda x: x[1], reverse=True)
+    return [{**c, "rerank_score": round(float(s), 3)} for c, s in ranked[:n]]
+
+
 def _select(candidates, k, cap, named, reserve):
     """Return the top k in rank order, reserving up to `reserve` places for named documents.
 
@@ -164,7 +201,7 @@ def _select(candidates, k, cap, named, reserve):
 
 
 def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded_cap=None,
-             named_reserve=None):
+             named_reserve=None, named_rerank=None):
     """Return the k best chunks.
 
     hybrid: merge vector and BM25 candidates with RRF (None uses config.HYBRID).
@@ -174,6 +211,8 @@ def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded
     config.RESCINDED_CAP; a value of k or more means no cap).
     named_reserve: places in the top k kept for chunks of a document the question names by
     topic and month-year (None uses config.NAMED_RESERVE; 0 disables).
+    named_rerank: choose the reserved chunks by ranking all chunks of the named document against
+    the question without its document reference (None uses config.NAMED_RERANK).
     """
     model = config.RERANK_MODEL if rerank_model is None else rerank_model
     use_hybrid = config.HYBRID if hybrid is None else hybrid
@@ -194,6 +233,11 @@ def retrieve(question, k=config.TOP_K, rerank_model=None, hybrid=None, rescinded
     for chunk, score in zip(candidates, scores):
         chunk["rerank_score"] = round(float(score), 3)
     candidates.sort(key=lambda c: c["rerank_score"], reverse=True)
+    use_named_rerank = config.NAMED_RERANK if named_rerank is None else named_rerank
+    if named and use_named_rerank:
+        best = _named_best(question, named, model, reserve)
+        best_ids = {c["id"] for c in best}
+        candidates = best + [c for c in candidates if c["id"] not in best_ids]
     return _select(candidates, k, cap, named, reserve)
 
 
