@@ -46,3 +46,9 @@ inside a named document is a ranking problem left open.
   named document's chunks against the question without the document reference.
 - Housekeeping in this period: `EMBED_MODEL` default fixed to the model the index was built with
   (`91dc978`).
+
+## Follow-up checks (2026-12-21)
+- Rescinded chunks in the top k over the 63 main questions: 51 without the reserve, 53 with it (#64 and
+  #65 only). The reserve explains little of the rise in rescinded citations from 32 to 39 (ADR-0015).
+- Skipping page-1 (cover) chunks when choosing the reserved chunk changes nothing (page 57/58, evidence
+  55/58 either way). #63's miss is not a cover-page problem.
