@@ -146,6 +146,10 @@ docs/adr/              architecture decision records
 | [0009](docs/adr/0009-baseline-agent.md)                 | Framework-free agent baseline and agent eval                     |
 | [0010](docs/adr/0010-agent-framework-comparison.md)     | Agent framework comparison: LangGraph chosen                     |
 | [0011](docs/adr/0011-corpus-currency-and-tool-fixes.md) | Corpus currency (rescinded circulars) and check_allocation fixes |
+| [0012](docs/adr/0012-current-regulatory-corpus.md) | Current regulatory corpus: Master Circular in force, eval sets re-sourced |
+| [0013](docs/adr/0013-rescinded-duplicates.md) | Cap rescinded chunks in the top k (cap 1) |
+| [0014](docs/adr/0014-named-document-reserve.md) | Reserve a top-k place for a document the question names; reranker re-check |
+| [0015](docs/adr/0015-cite-in-force-source.md) | Cite only the in-force source when a rescinded one says the same |
 
 ## Known limitations
 
