@@ -150,6 +150,7 @@ docs/adr/              architecture decision records
 | [0013](docs/adr/0013-rescinded-duplicates.md) | Cap rescinded chunks in the top k (cap 1) |
 | [0014](docs/adr/0014-named-document-reserve.md) | Reserve a top-k place for a document the question names; reranker re-check |
 | [0015](docs/adr/0015-cite-in-force-source.md) | Cite only the in-force source when a rescinded one says the same |
+| [0016](docs/adr/0016-named-document-content-rerank.md) | Choose the named-document chunk by question content |
 
 ## Known limitations
 
