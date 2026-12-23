@@ -1,7 +1,7 @@
 [project]
 name = "fin-reg-copilot"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Question answering over SEBI mutual fund circulars with page-level citations: hybrid-search RAG and a tool-calling agent"
 readme = "README.md"
 authors = [
     { name = "DurgeshKumar97", email = "12duklan.durgesh@gmail.com" }
