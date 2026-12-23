@@ -158,7 +158,7 @@ docker run --rm --env-file .env -v "$(pwd)/data:/app/data" -p 8000:8000 fin-reg-
 ```bash
 uv run python scripts/preflight.py                                   # local checks, no LLM calls
 uv run python scripts/run_eval.py                                    # main set
-uv run python scripts/run_eval.py --cases tests/heldout_cases.jsonl  # held-out set (run once per frozen version)
+uv run python scripts/run_eval.py --cases tests/heldout_cases.jsonl  # held-out set (run once per frozen pipeline version)
 uv run python scripts/verify_cases.py --cases tests/heldout_cases.jsonl  # human verification against PDF pages
 uv run python scripts/compare_retrieval.py                           # retrieval setups, no LLM calls
 uv run pytest -q                                                     # unit tests
@@ -227,6 +227,8 @@ docs/adr/              architecture decision records
   one rescinded chunk unless the question names that document, and answers cite the in-force source
   when both say the same ([ADR-0011](docs/adr/0011-corpus-currency-and-tool-fixes.md),
   [ADR-0013](docs/adr/0013-rescinded-duplicates.md), [ADR-0015](docs/adr/0015-cite-in-force-source.md)).
+- **Unverified amendment:** A May 2026 SEBI circular may have amended Master Circular para 17.4.3; it is not in
+  the corpus and has not been checked.
 
 ## Agents
 
