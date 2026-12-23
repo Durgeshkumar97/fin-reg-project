@@ -178,7 +178,6 @@ docs/adr/              architecture decision records
 ## Known limitations
 
 - **Tables:** PDF text extraction loses column headers, so some table answers are incomplete (case #36).
-- **Multi-document questions:** retrieval can miss one of the documents (case #60).
 - **Neighbouring chunk:** the needed sentence sits in a chunk ranked below the top 5 (case #28).
 - **Negative questions:** one question whose answer is not in the documents still gets an answer
   instead of "I don't know" (case #59).
