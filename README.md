@@ -10,9 +10,32 @@ every change is backed by an eval run and an Architecture Decision Record (ADR).
 
 ## Results
 
-- **Main set:** 61 human-verified questions (fact, table, multi-document, supersession,
-  distributor, and negative questions whose answer is not in the documents).
-- **Held-out set:** 21 human-verified questions, never used for tuning.
+Current version (**v1.0**, frozen 23 Dec 2026): 6 SEBI mutual fund PDFs, 1,718 chunks; hybrid search,
+cross-encoder reranker, rescinded-source cap and named-document reserve
+([ADR-0013](docs/adr/0013-rescinded-duplicates.md) to
+[ADR-0016](docs/adr/0016-named-document-content-rerank.md)).
+
+| Set                 | Cases | Correct          | Partial | Wrong | Page hit@5 | Evidence hit@5 | Run                               |
+| ------------------- | ----- | ---------------- | ------- | ----- | ---------- | -------------- | --------------------------------- |
+| Main                | 63    | **61 (97%)**     | 0       | 2     | 58/58      | 56/58          | `run_20261222-1612`               |
+| Held-out (run once) | 20    | **18 (90%)**     | 0       | 2     | 17/18      | 15/18          | `run_20261222-1712-heldout_cases` |
+| Agent (tool use)    | 19    | **19 (100%)**    | 0       | 0     | –          | –              | `agent_agent_20261223-1726`       |
+
+Page and evidence hit count only questions with an expected page (negative questions have none).
+
+**How to read these numbers**
+
+- Run-to-run noise on the main set is about ±4 cases, so single-case changes are not significant.
+- The sets are small: 95% Wilson lower bounds are about 89% (main 61/63), 70% (held-out 18/20)
+  and 83% (agent 19/19).
+- Held-out misses: #115 (the right page is not retrieved) and #116 (right page, needed sentence missing).
+- The judge is the same model as the generator; spot checks agreed with a human reviewer 8/8.
+
+### History (earlier corpus: 5 PDFs, 74 chunks; 61 main and 21 held-out questions)
+
+Not directly comparable with the current numbers: the corpus and the case sets changed
+([ADR-0011](docs/adr/0011-corpus-currency-and-tool-fixes.md),
+[ADR-0012](docs/adr/0012-current-regulatory-corpus.md)).
 
 | Step                                     | ADR                                              | Correct (main, n=61) | Wrong | Evidence hit@5 |
 | ---------------------------------------- | ------------------------------------------------ | -------------------- | ----- | -------------- |
@@ -25,7 +48,7 @@ every change is backed by an eval run and an Architecture Decision Record (ADR).
 
 Evidence hit@5 was introduced after the baseline ([ADR-0004](docs/adr/0004-evidence-hit-metric.md)).
 
-**How to read these numbers**
+**How to read the history numbers**
 
 - Run-to-run noise on the main set is about ±4 cases at baseline, so single-case changes are not significant.
 - The held-out score shows no sign of overfitting to the main set; it does not prove 100% accuracy
@@ -156,10 +179,22 @@ docs/adr/              architecture decision records
 
 - **Tables:** PDF text extraction loses column headers, so some table answers are incomplete (case #36).
 - **Multi-document questions:** retrieval can miss one of the documents (case #60).
-- **Reranker trade-off:** one relevant chunk is ranked below the top 5 (case #28).
-- **Scale:** small corpus (74 chunks). Qdrant local mode allows one process at a time.
+- **Neighbouring chunk:** the needed sentence sits in a chunk ranked below the top 5 (case #28).
+- **Negative questions:** one question whose answer is not in the documents still gets an answer
+  instead of "I don't know" (case #59).
+- **Evidence hit ignores the source:** a quote counts as found even when it comes from another
+  document with the same wording, such as a rescinded circular repeating the Master Circular.
+- **Named-document questions:** to pick a chunk inside a named document, the question's topic words
+  are removed, which can also remove its subject (cases #40, #64;
+  [ADR-0016](docs/adr/0016-named-document-content-rerank.md)).
+- **Agent step limit:** case #212 needs 5 LLM calls; `MAX_STEPS` is 6.
+- **Scale:** small corpus (6 PDFs, 1,718 chunks). Qdrant local mode allows one process at a time.
 - **Rate limits:** the Gemini free tier allows 15 requests per minute, so a full eval run takes about 10 minutes.
-- **Corpus currency:** 3 of the 5 source circulars (categorization, gold/silver valuation, borrowing) were rescinded from 1 April 2026 by the SEBI Master Circular of 20 March 2026. Their limits still match the Master Circular, but citations to them are out of date ([ADR-0011](docs/adr/0011-corpus-currency-and-tool-fixes.md)).
+- **Corpus currency:** 3 of the 6 source PDFs (categorization, gold/silver valuation, borrowing) were
+  rescinded from 1 April 2026 by the SEBI Master Circular of 20 March 2026. Retrieval keeps at most
+  one rescinded chunk unless the question names that document, and answers cite the in-force source
+  when both say the same ([ADR-0011](docs/adr/0011-corpus-currency-and-tool-fixes.md),
+  [ADR-0013](docs/adr/0013-rescinded-duplicates.md), [ADR-0015](docs/adr/0015-cite-in-force-source.md)).
 
 ## Agents
 

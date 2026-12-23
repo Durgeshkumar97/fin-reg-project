@@ -49,4 +49,5 @@ Held-out set, `run_20261222-1712` vs `run_20261222-1506` (run once):
   "intraday". Both still hit, but they are ranked by a thin query. If a case fails for this
   reason, remove only the phrase that names the document instead of every topic word.
 - Cost: one extra rerank over the named document's chunks, only for questions that name one.
-- The agent eval was not re-run for this change.
+- Agent eval after this change: 19/0/0 (`agent_agent_20261223-1726`). Case #212 used all
+  5 steps, so `MAX_STEPS` was raised from 5 to 6 to leave one step of margin.

@@ -12,7 +12,7 @@ from fin_reg_copilot import config, rag
 from fin_reg_copilot.rules import RULES, check_allocation
 from fin_reg_copilot.sources import status_label
 
-MAX_STEPS = 5
+MAX_STEPS = 6  # case #212 needs 5 calls; one step of margin (ADR-0016)
 
 SYSTEM_PROMPT = """You answer questions about SEBI mutual fund regulations using tools.
 - Use search_circulars for any question about what the circulars say.
