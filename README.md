@@ -202,8 +202,12 @@ The same tool-calling agent is built five ways and compared on one eval
 Two tools: `search_circulars` (the RAG pipeline) and `check_allocation` (deterministic SEBI limits with
 cited quotes; the LLM never does the compliance arithmetic).
 
-Agent eval: 20 human-verified cases (allocation checks, RAG questions, both, out of scope, and hard cases
-such as two funds in one question, fractions in words, a missing input and decimal boundaries).
+Framework comparison: the earlier 20-case agent eval (allocation checks, RAG questions, both, out of scope,
+and hard cases such as two funds in one question, fractions in words, a missing input and decimal
+boundaries). The table below is from that set.
+
+Current LangGraph agent on the 19-case set: 19/19 correct, 13/13 compliance verdicts, 2.05 LLM calls on
+average (run `agent_agent_langgraph_20261223-1910`).
 
 | Agent                                 | Correct | Compliance verdicts | Avg LLM calls | Code lines | Extra packages |
 | ------------------------------------- | ------- | ------------------- | ------------- | ---------- | -------------- |
