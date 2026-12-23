@@ -15,21 +15,30 @@ cross-encoder reranker, rescinded-source cap and named-document reserve
 ([ADR-0013](docs/adr/0013-rescinded-duplicates.md) to
 [ADR-0016](docs/adr/0016-named-document-content-rerank.md)).
 
-| Set                 | Cases | Correct          | Partial | Wrong | Page hit@5 | Evidence hit@5 | Run                               |
-| ------------------- | ----- | ---------------- | ------- | ----- | ---------- | -------------- | --------------------------------- |
-| Main                | 63    | **61 (97%)**     | 0       | 2     | 58/58      | 56/58          | `run_20261222-1612`               |
-| Held-out (run once) | 20    | **18 (90%)**     | 0       | 2     | 17/18      | 15/18          | `run_20261222-1712-heldout_cases` |
-| Agent (tool use)    | 19    | **19 (100%)**    | 0       | 0     | –          | –              | `agent_agent_20261223-1726`       |
+| Set                                | Cases | Correct      | Partial | Wrong | Page hit@5 | Evidence hit@5 | Run                                   |
+| ---------------------------------- | ----- | ------------ | ------- | ----- | ---------- | -------------- | ------------------------------------- |
+| Main (used for tuning)             | 63    | **61 (97%)** | 0       | 2     | 58/58      | 56/58          | `run_20261222-1612`                   |
+| Held-out (see note)                | 20    | **18 (90%)** | 0       | 2     | 17/18      | 15/18          | `run_20261222-1712-heldout_cases`     |
+| Agent: framework-free (`agent.py`) | 19    | **18–19**    | 0–1     | 0     | –          | –              | see below                             |
+| Agent: LangGraph (chosen)          | 19    | **19**       | 0       | 0     | –          | –              | `agent_agent_langgraph_20261223-1910` |
 
 Page and evidence hit count only questions with an expected page (negative questions have none).
 
 **How to read these numbers**
 
-- Run-to-run noise on the main set is about ±4 cases, so single-case changes are not significant.
-- The sets are small: 95% Wilson lower bounds are about 89% (main 61/63), 70% (held-out 18/20)
-  and 83% (agent 19/19).
-- Held-out misses: #115 (the right page is not retrieved) and #116 (right page, needed sentence missing).
-- The judge is the same model as the generator; spot checks agreed with a human reviewer 8/8.
+- **Main set:** every pipeline change was chosen on this set, so its score is optimistic.
+- **Held-out (once per pipeline version; this set has now been run 5 times, so it is no longer fully unseen).**
+  18/20 by answer, 17/20 by correct citation: #107 gives the right numbers for a Conservative Hybrid Fund but
+  cites the Fund of Funds table (Master Circular p.341), not the fund's own rule (p.36).
+- **Held-out misses:** #115 (the right page is not retrieved) and #116 (right page, needed sentence missing).
+- **Agent:** 18–19 of 19 across the full runs since the last RAG change (22 Dec 2026): framework-free 18 correct
+  and 1 partial (`agent_agent_20261222-1801`), then 19 (`agent_agent_20261223-1726`); LangGraph 19
+  (`agent_agent_langgraph_20261223-1910`, one run).
+- **Noise:** about ±4 cases on the main set, measured at the 4 Dec 2026 baseline (61 cases, old corpus), so
+  single-case changes are not significant.
+- **Small sets:** 95% Wilson lower bounds are about 89% (main 61/63), 70% (held-out 18/20) and 83% (agent 19/19).
+- **Judge:** the same model as the generator. Spot checks on 8 Dec 2026 (old corpus) agreed with a human
+  reviewer 8/8, but later runs showed judge errors (see [Known limitations](#known-limitations)).
 
 ### History (earlier corpus: 5 PDFs, 74 chunks; 61 main and 21 held-out questions)
 
@@ -53,14 +62,14 @@ Evidence hit@5 was introduced after the baseline ([ADR-0004](docs/adr/0004-evide
 - Run-to-run noise on the main set is about ±4 cases at baseline, so single-case changes are not significant.
 - The held-out score shows no sign of overfitting to the main set; it does not prove 100% accuracy
   (95% Wilson lower bound for 21/21 is about 85%, and its questions were written from the document text).
-- The judge is the same model as the generator; spot checks agreed with a human reviewer 8/8.
 
 ### Metrics
 
-- **Correct / Partial / Wrong:** an LLM judge compares the answer with the human-written expected answer.
+- **Correct / Partial / Wrong:** an LLM judge compares the answer with the expected answer
+  (main set: LLM-drafted from the source text, then human-verified against the PDFs).
   Negative questions are scored by rule: the answer must say it does not know.
 - **Page hit@5:** an expected source page lies inside one of the 5 retrieved chunks.
-- **Evidence hit@5:** every human-chosen evidence quote appears word for word in the retrieved text.
+- **Evidence hit@5:** every evidence quote chosen for the case appears word for word in the retrieved text.
   Stricter than page hit, because a chunk can sit on the right page but miss the needed sentence.
 
 ## How it works
@@ -70,7 +79,9 @@ Ingest:   PDFs -> pypdf text -> 1000-char chunks (150 overlap, may cross pages)
                -> bge-small-en-v1.5 embeddings -> Qdrant (local)
 
 Query:    question -> vector top-20 + BM25 top-20 -> Reciprocal Rank Fusion
-               -> jina-reranker-v1-tiny-en -> top 5 chunks
+               -> jina-reranker-v1-tiny-en
+               -> at most 1 chunk from rescinded circulars; 1 place reserved for a
+                  document the question names -> top 5 chunks
                -> Gemini 3.5 Flash-Lite via LiteLLM
                -> answer from context only, cited as [file.pdf p.N]
 ```
@@ -91,16 +102,33 @@ Query:    question -> vector top-20 + BM25 top-20 -> Reciprocal Rank Fusion
 Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone git@github.com:Durgeshkumar97/fin-reg-project.git
+git clone https://github.com/Durgeshkumar97/fin-reg-project.git
 cd fin-reg-project
 uv sync
 cp .env.example .env          # add your GEMINI_API_KEY
-mkdir -p data/raw             # put the circular PDFs here (from sebi.gov.in)
+mkdir -p data/raw             # put the 6 PDFs listed below here
 uv run python -m fin_reg_copilot.ingest
 uv run uvicorn fin_reg_copilot.api:app --reload
 ```
 
-The PDFs, the index and model caches live in `data/`, which is not committed.
+The PDFs, the index and model caches live in `data/`, which is not committed. Save the PDFs under exactly
+these names: the in-force status and named-document retrieval depend on them.
+
+| File in `data/raw/`                        | SEBI document                                              | Status    |
+| ------------------------------------------ | ---------------------------------------------------------- | --------- |
+| `mf_master_circular_mar2026.pdf`           | [Master Circular for Mutual Funds, 20 Mar 2026][mc]        | In force  |
+| `mf_intraday_borrowing_jul2026.pdf`        | [Intraday borrowing facility, 10 Jul 2026][intraday]       | In force  |
+| `mf_distributor_certification_jul2026.pdf` | [Certification for distribution of SIFs, 21 Jul 2026][sif] | In force  |
+| `mf_categorization_feb2026.pdf`            | [Categorization and rationalization, 26 Feb 2026][cat]     | Rescinded |
+| `mf_gold_silver_valuation_feb2026.pdf`     | [Valuation of physical gold and silver, 26 Feb 2026][gold] | Rescinded |
+| `mf_borrowing_mar2026.pdf`                 | [Borrowing by mutual funds, 13 Mar 2026][borrowing]        | Rescinded |
+
+[mc]: https://www.sebi.gov.in/legal/master-circulars/mar-2026/master-circular-for-mutual-funds_100491.html
+[intraday]: https://www.sebi.gov.in/legal/circulars/jul-2026/intraday-borrowing-facility-availed-by-mutual-funds_102762.html
+[sif]: https://www.sebi.gov.in/legal/circulars/jul-2026/certification-requirements-for-distribution-of-specialized-investment-funds-sifs-_102986.html
+[cat]: https://www.sebi.gov.in/legal/circulars/feb-2026/categorization-and-rationalization-of-mutual-fund-schemes_99983.html
+[gold]: https://www.sebi.gov.in/legal/circulars/feb-2026/valuation-of-physical-gold-and-silver-held-by-mutual-fund-schemes_100001.html
+[borrowing]: https://www.sebi.gov.in/legal/circulars/mar-2026/borrowing-by-mutual-funds_100329.html
 
 ### API
 
@@ -141,11 +169,6 @@ Results are saved in `eval/results/`.
 ## Repository layout
 
 ```
-src/fin_reg_copilot/   config, ingest, rag (retrieval + answer), metrics, api
-scripts/               eval runner, case verifier, preflight, retrieval comparisons
-tests/                 eval cases (main + held-out) and unit tests
-eval/results/          every eval run and summary
-docs/adr/              architecture decision records
 src/fin_reg_copilot/   config, ingest, rag, metrics, rules, api; agent_*.py (one per framework)
 scripts/               eval runners (RAG and agent), case verifier, preflight, comparisons
 tests/                 eval cases (main, held-out, agent) and unit tests
@@ -156,37 +179,47 @@ docs/adr/              architecture decision records
 
 ## Design decisions
 
-| ADR                                                     | Decision                                                         |
-| ------------------------------------------------------- | ---------------------------------------------------------------- |
-| [0001](docs/adr/0001-baseline-stack.md)                 | Baseline stack                                                   |
-| [0002](docs/adr/0002-baseline-eval.md)                  | Baseline eval: 61 human-verified cases, LLM judge                |
-| [0003](docs/adr/0003-cross-page-chunking.md)            | Let chunks cross page boundaries                                 |
-| [0004](docs/adr/0004-evidence-hit-metric.md)            | Evidence hit metric (stricter than page hit)                     |
-| [0005](docs/adr/0005-reranker.md)                       | Cross-encoder reranker                                           |
-| [0006](docs/adr/0006-hybrid-search.md)                  | Hybrid BM25 + vector search                                      |
-| [0007](docs/adr/0007-complete-answers-prompt.md)        | Prompt asks for complete answers                                 |
-| [0008](docs/adr/0008-heldout-eval.md)                   | Held-out evaluation set                                          |
-| [0009](docs/adr/0009-baseline-agent.md)                 | Framework-free agent baseline and agent eval                     |
-| [0010](docs/adr/0010-agent-framework-comparison.md)     | Agent framework comparison: LangGraph chosen                     |
-| [0011](docs/adr/0011-corpus-currency-and-tool-fixes.md) | Corpus currency (rescinded circulars) and check_allocation fixes |
-| [0012](docs/adr/0012-current-regulatory-corpus.md) | Current regulatory corpus: Master Circular in force, eval sets re-sourced |
-| [0013](docs/adr/0013-rescinded-duplicates.md) | Cap rescinded chunks in the top k (cap 1) |
-| [0014](docs/adr/0014-named-document-reserve.md) | Reserve a top-k place for a document the question names; reranker re-check |
-| [0015](docs/adr/0015-cite-in-force-source.md) | Cite only the in-force source when a rescinded one says the same |
-| [0016](docs/adr/0016-named-document-content-rerank.md) | Choose the named-document chunk by question content |
+| ADR                                                     | Decision                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [0001](docs/adr/0001-baseline-stack.md)                 | Baseline stack                                                             |
+| [0002](docs/adr/0002-baseline-eval.md)                  | Baseline eval: 61 human-verified cases, LLM judge                          |
+| [0003](docs/adr/0003-cross-page-chunking.md)            | Let chunks cross page boundaries                                           |
+| [0004](docs/adr/0004-evidence-hit-metric.md)            | Evidence hit metric (stricter than page hit)                               |
+| [0005](docs/adr/0005-reranker.md)                       | Cross-encoder reranker                                                     |
+| [0006](docs/adr/0006-hybrid-search.md)                  | Hybrid BM25 + vector search                                                |
+| [0007](docs/adr/0007-complete-answers-prompt.md)        | Prompt asks for complete answers                                           |
+| [0008](docs/adr/0008-heldout-eval.md)                   | Held-out evaluation set                                                    |
+| [0009](docs/adr/0009-baseline-agent.md)                 | Framework-free agent baseline and agent eval                               |
+| [0010](docs/adr/0010-agent-framework-comparison.md)     | Agent framework comparison: LangGraph chosen                               |
+| [0011](docs/adr/0011-corpus-currency-and-tool-fixes.md) | Corpus currency (rescinded circulars) and check_allocation fixes           |
+| [0012](docs/adr/0012-current-regulatory-corpus.md)      | Current regulatory corpus: Master Circular in force, eval sets re-sourced  |
+| [0013](docs/adr/0013-rescinded-duplicates.md)           | Cap rescinded chunks in the top k (cap 1)                                  |
+| [0014](docs/adr/0014-named-document-reserve.md)         | Reserve a top-k place for a document the question names; reranker re-check |
+| [0015](docs/adr/0015-cite-in-force-source.md)           | Cite only the in-force source when a rescinded one says the same           |
+| [0016](docs/adr/0016-named-document-content-rerank.md)  | Choose the named-document chunk by question content                        |
 
 ## Known limitations
 
-- **Tables:** PDF text extraction loses column headers, so some table answers are incomplete (case #36).
-- **Neighbouring chunk:** the needed sentence sits in a chunk ranked below the top 5 (case #28).
+- **Tables:** PDF text extraction loses table structure. For case #36 the needed table row is not retrieved,
+  so the system answers "I don't know" (graded wrong).
+- **Neighbouring chunk:** the needed sentence sits in a chunk ranked below the top 5 (case #28; its answer
+  passes now, still at risk).
 - **Negative questions:** one question whose answer is not in the documents still gets an answer
   instead of "I don't know" (case #59).
+- **Short circulars crowded out:** the 748-page Master Circular can fill most of the top 5, so the answer page
+  of a short circular is missed (held-out #115; [ADR-0012](docs/adr/0012-current-regulatory-corpus.md)).
+- **Rescinded-source cap:** keeping one rescinded chunk can drop the chunk with a fact that only a rescinded
+  circular states (held-out #116; [ADR-0013](docs/adr/0013-rescinded-duplicates.md)).
+- **Judge reliability:** the LLM judge errs in both directions. It passed a wrong answer to #107 (17 Dec 2026 run)
+  and marked a correct answer to #220 as partial ([ADR-0012](docs/adr/0012-current-regulatory-corpus.md)). It
+  grades the answer, not the citation. For allocation questions the rule-based compliance verdict is the
+  trusted metric ([ADR-0009](docs/adr/0009-baseline-agent.md)).
 - **Evidence hit ignores the source:** a quote counts as found even when it comes from another
   document with the same wording, such as a rescinded circular repeating the Master Circular.
 - **Named-document questions:** to pick a chunk inside a named document, the question's topic words
-  are removed, which can also remove its subject (cases #40, #64;
+  are removed, which can also remove its subject (cases #40, #64; both pass now, still at risk;
   [ADR-0016](docs/adr/0016-named-document-content-rerank.md)).
-- **Agent step limit:** case #212 needs 5 LLM calls; `MAX_STEPS` is 6.
+- **Agent step limit:** case #212 has used up to 5 LLM calls (3 to 5 since 22 Dec 2026); `MAX_STEPS` is 6.
 - **Scale:** small corpus (6 PDFs, 1,718 chunks). Qdrant local mode allows one process at a time.
 - **Rate limits:** the Gemini free tier allows 15 requests per minute, so a full eval run takes about 10 minutes.
 - **Corpus currency:** 3 of the 6 source PDFs (categorization, gold/silver valuation, borrowing) were
@@ -202,12 +235,13 @@ The same tool-calling agent is built five ways and compared on one eval
 Two tools: `search_circulars` (the RAG pipeline) and `check_allocation` (deterministic SEBI limits with
 cited quotes; the LLM never does the compliance arithmetic).
 
-Framework comparison: the earlier 20-case agent eval (allocation checks, RAG questions, both, out of scope,
-and hard cases such as two funds in one question, fractions in words, a missing input and decimal
-boundaries). The table below is from that set.
-
 Current LangGraph agent on the 19-case set: 19/19 correct, 13/13 compliance verdicts, 2.05 LLM calls on
 average (run `agent_agent_langgraph_20261223-1910`).
+
+**Framework comparison (10–11 Dec 2026).** The table below is a snapshot from the earlier 20-case agent eval
+(allocation checks, RAG questions, both, out of scope, and hard cases such as two funds in one question,
+fractions in words, a missing input and decimal boundaries). It used the old corpus (5 PDFs, 74 chunks) and an
+earlier prompt and tool output; the frameworks have not been compared again on the current version.
 
 | Agent                                 | Correct | Compliance verdicts | Avg LLM calls | Code lines | Extra packages |
 | ------------------------------------- | ------- | ------------------- | ------------- | ---------- | -------------- |
@@ -217,16 +251,19 @@ average (run `agent_agent_langgraph_20261223-1910`).
 | LlamaIndex (`FunctionAgent`)          | 18/20   | 13/13               | 1.90          | 68         | 31             |
 | CrewAI (single agent)                 | 20/20   | 13/13               | 2.00          | 72         | 71             |
 
-\* Includes the shared prompt, tool schemas and tool runner used by all versions.
+\* Includes the shared prompt, tool schemas and tool runner used by all versions; 104 lines in v1.0.
 
-**Decision: LangGraph.** Quality is at the ceiling for every framework, so the choice rests on integration
-cost and control: fewest extra packages, no dependency conflicts, and every step of the agent is in our code,
-which matters for a compliance tool. Notable findings:
+**Decision: LangGraph.** The eval cannot separate the frameworks on quality: all scored 18–20 of 20, and
+LlamaIndex's two partial grades were short answers with correct compliance verdicts. The choice rests on control
+and integration cost: every step of the agent is in our code, which matters for a compliance tool, there are no
+dependency conflicts, and it adds the fewest packages of the four frameworks (one fewer than LangChain).
+Notable findings:
 
-- Gemini 3 needs its "thought signatures" sent back with tool results. LlamaIndex keeps them; LangChain,
+- Gemini 3.5 Flash-Lite needs its "thought signatures" sent back with tool results. LlamaIndex keeps them; LangChain,
   LangGraph and CrewAI drop them and work only because LiteLLM also embeds them in the tool call id.
 - Current CrewAI conflicts with the main stack (openai, pydantic, qdrant-client, mcp), so it runs in a
-  separate environment (`experiments/crewai`) with a verified identical retrieval index.
+  separate environment (`experiments/crewai`). Its retrieval was verified identical in Dec 2026 on the old
+  74-chunk corpus; that index has not been rebuilt for the current corpus.
 - Latency on the free tier varied about 5x with API load for the same code, so it was not used to compare.
 
 ```bash
